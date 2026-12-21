@@ -131,13 +131,22 @@ select.st[data-s="회수"]{background-color:#ecE9f4;border-color:var(--back)}
     </div>
     <input id="f-date" type="hidden">
     <div class="msg" id="msg"></div>
-    <div class="btns"><button type="button" class="b del" id="delBtn">삭제</button><span class="sp"></span>
+    <div class="btns"><button type="button" class="b del" id="delBtn">삭제</button><button type="button" class="b del" id="unBtn" style="color:var(--brown)">배정 해제</button><span class="sp"></span>
       <button type="button" class="b" id="cancelBtn">취소</button><button type="submit" class="b dark">저장</button></div>
   </form>
 </div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
+// 이름 삭제는 세 노트(카드키·사물함·교육 수료)에서 함께: 연결된 사람과 같은 이름을 모두 지움
+function removeEverywhere(name, src){
+  const hit = x => x && ((src && (x.id === src || x.src === src)) || x.name === name);
+  const rd = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
+  const ck = rd("diary:note:cardkey"); if (Array.isArray(ck)) localStorage.setItem("diary:note:cardkey", JSON.stringify(ck.filter(x => !hit(x))));
+  const lk = rd("diary:note:locker"); if (Array.isArray(lk)) localStorage.setItem("diary:note:locker", JSON.stringify(lk.filter(x => !hit(x))));
+  const ed = rd("diary:note:edu"); if (ed && Array.isArray(ed.people)) { ed.people = ed.people.filter(x => !hit(x)); localStorage.setItem("diary:note:edu", JSON.stringify(ed)); }
+}
+const DEL_MSG = name => `${name} 선생님을 삭제할까요?\n카드키 관리·사물함 배정·교육 수료에서 모두 삭제됩니다.`;
 const KEY = "diary:note:locker", ROSTER = "diary:note:cardkey";
 const STATES = ["배정 완료","미배정","분실","회수"];
 const PASTEL = ["--p1","--p2","--p3","--p4","--p5","--p6","--p7","--p8"];
@@ -232,15 +241,14 @@ function openForm(id, no){
     $("formT").textContent = "사물함 정보 수정";
     $("f-who").hidden = true; $("f-fixed").hidden = false; $("f-fixed").textContent = s.name + " 선생님";
     $("f-no").value = s.no || ""; $("f-st").value = s.st;
-    $("delBtn").hidden = false; $("delBtn").textContent = s.src ? (s.no ? "배정 해제" : "") : "삭제";
-    if (s.src && !s.no) $("delBtn").hidden = true;
+    $("delBtn").hidden = false; $("unBtn").hidden = !s.no;
   } else {
     const free = staff.filter(x => !x.no).sort((a,b) => a.name.localeCompare(b.name, "ko"));
     $("formT").textContent = "사물함 배정";
     $("f-who").hidden = false; $("f-fixed").hidden = true;
     $("f-who").innerHTML = free.length ? free.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("") : `<option value="">배정할 선생님이 없습니다</option>`;
     if (!free.length) $("msg").textContent = "사물함이 없는 요양보호사 선생님이 없습니다. 카드키 관리에서 먼저 등록하세요.";
-    $("f-no").value = no || nextNo(); $("f-st").value = "배정 완료"; $("delBtn").hidden = true;
+    $("f-no").value = no || nextNo(); $("f-st").value = "배정 완료"; $("delBtn").hidden = true; $("unBtn").hidden = true;
   }
   $("veil").hidden = false;
 }
@@ -250,14 +258,13 @@ $("cancelBtn").onclick = closeForm;
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeForm(); });
 $("delBtn").onclick = () => {
   const s = staff.find(x => x.id === editId); if (!s) return;
-  if (s.src) {
-    if (!confirm(`${s.name} 선생님의 ${s.no}번 사물함 배정을 해제할까요?`)) return;
-    s.no = ""; s.st = "미배정"; toast("배정이 해제되었습니다");
-  } else {
-    if (!confirm(`${s.name} 선생님을 목록에서 삭제할까요?`)) return;
-    staff = staff.filter(x => x.id !== editId); toast("삭제되었습니다");
-  }
-  save(); closeForm(); render();
+  if (!confirm(DEL_MSG(s.name))) return;
+  removeEverywhere(s.name, s.src); staff = load(); closeForm(); render(); toast("모든 노트에서 삭제되었습니다");
+};
+$("unBtn").onclick = () => {
+  const s = staff.find(x => x.id === editId); if (!s) return;
+  if (!confirm(`${s.name} 선생님의 ${s.no}번 사물함 배정을 해제할까요?`)) return;
+  s.no = ""; s.st = "미배정"; save(); closeForm(); render(); toast("배정이 해제되었습니다");
 };
 $("form").addEventListener("submit", e => {
   e.preventDefault();
