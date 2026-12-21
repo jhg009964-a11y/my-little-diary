@@ -82,6 +82,9 @@ select.st[data-s="회수"]{background-color:#ecE9f4;border-color:var(--back)}
 .jobs{display:flex;flex-wrap:wrap;gap:6px}
 .jobs button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:6px 12px;font-size:14px;cursor:pointer}
 .jobs button.on{background:var(--brown);border-color:var(--brown);color:#fff}
+.fixed{font-size:16px;font-weight:700;padding:6px 0}
+.hint{font-size:11.5px;color:var(--sub);margin-top:6px}
+.num.none{background:#f4f1ec!important;color:var(--sub)}
 .empty{text-align:center;color:var(--sub);font-size:13.5px;padding:28px 0}
 /* 추가 버튼 + 입력 창 */
 .add{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);background:var(--brown);color:#fff;border:0;border-radius:22px;padding:11px 24px;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(90,69,53,.25)}
@@ -115,15 +118,15 @@ select.st[data-s="회수"]{background-color:#ecE9f4;border-color:var(--back)}
   <div class="foot">· my little diary ·</div>
 </main>
 
-<button class="add" id="addBtn">＋ 선생님 등록</button>
+<button class="add" id="addBtn">＋ 사물함 배정</button>
 
 <div class="veil" id="veil" hidden>
   <form class="form" id="form">
-    <h2 id="formT">직원 등록</h2>
-    <div id="f-job" hidden></div>
-    <label for="f-name">선생님 이름</label><input id="f-name" maxlength="20" placeholder="예: 김하늘" required autocomplete="off">
+    <h2 id="formT">사물함 배정</h2>
+    <label for="f-who">선생님</label><select id="f-who"></select><div class="fixed" id="f-fixed"></div>
+    <div class="hint">선생님 목록은 카드키 관리의 요양보호사와 자동으로 연결됩니다.</div>
     <div class="two">
-      <div><label for="f-no">사물함 번호</label><input id="f-no" inputmode="numeric" maxlength="4" placeholder="01" required></div>
+      <div><label for="f-no">사물함 번호</label><input id="f-no" inputmode="numeric" maxlength="4" placeholder="01"></div>
       <div><label for="f-st">상태</label><select id="f-st"></select></div>
     </div>
     <input id="f-date" type="hidden">
@@ -135,40 +138,48 @@ select.st[data-s="회수"]{background-color:#ecE9f4;border-color:var(--back)}
 <div class="toast" id="toast" hidden></div>
 
 <script>
-const KEY = "diary:note:locker";
+const KEY = "diary:note:locker", ROSTER = "diary:note:cardkey";
 const STATES = ["배정 완료","미배정","분실","회수"];
-const JOBS = ["요양보호사"];
-const PASTEL =["--p1","--p2","--p3","--p4","--p5","--p6","--p7","--p8"];
+const PASTEL = ["--p1","--p2","--p3","--p4","--p5","--p6","--p7","--p8"];
 const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 let staff = load(), tab = "전체", editId = null;
 let total = parseInt(localStorage.getItem(KEY + ":total"), 10) || 36;
-const openGroups = new Set(JSON.parse(sessionStorage.getItem(KEY + ":open") || "[]"));
 
 function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
 function save(){ localStorage.setItem(KEY, JSON.stringify(staff)); }
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
-const pad = n => String(n).padStart(2,"0");
-const fmt = s => s ? s.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$1. $2. $3") : "";
-function nextNo(){ const used = new Set(staff.map(s => +s.no)); let n = 1; while (used.has(n)) n++; return pad(n); }
 function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1800); }
+
+// 카드키 관리의 요양보호사 목록과 맞춤: 새로 등록되면 추가, 이름이 바뀌면 따라 바꾸고, 빠지면 여기서도 뺌
+function sync(){
+  let roster = [];
+  try { roster = (JSON.parse(localStorage.getItem(ROSTER)) || []).filter(r => r.job === "요양보호사"); } catch(e){}
+  const ids = new Set(roster.map(r => r.id));
+  roster.forEach(r => {
+    let s = staff.find(x => x.src === r.id) || staff.find(x => !x.src && x.name === r.name);
+    if (s) { s.src = r.id; s.name = r.name; }
+    else staff.push({id: uid(), src: r.id, name: r.name, no: "", st: "미배정"});
+  });
+  staff = staff.filter(s => !s.src || ids.has(s.src));
+  save();
+}
 
 function render(){
   const cnt = s => staff.filter(x => x.st === s).length;
   $("stars").innerHTML = [["전체",staff.length,"#c9b6a6"],["배정",cnt("배정 완료"),"var(--ok)"],["분실",cnt("분실"),"var(--lost)"],["회수",cnt("회수"),"var(--back)"]]
     .map(([t,n,c]) => `<div class="star" style="background:${c}"><b>${n}</b>${t}</div>`).join("");
   $("tabs").innerHTML = ["전체", ...STATES].map(t => `<button type="button" class="${t===tab?"on":""}" data-t="${t}">${t}</button>`).join("");
-  const rows = staff.filter(s => tab === "전체" || s.st === tab).sort((a,b) => (+a.no) - (+b.no));
+  const rows = staff.filter(s => tab === "전체" || s.st === tab).sort((a,b) => (+a.no || 9999) - (+b.no || 9999) || a.name.localeCompare(b.name, "ko"));
   renderKeys();
-  // 요양보호사만 쓰는 사물함: 그룹 없이 번호순 목록
   $("list").innerHTML = rows.length ? rows.map(rowHTML).join("")
-    : `<div class="empty">${tab === "전체" ? "배정된 선생님이 없습니다.<br>위 사물함 칸이나 ＋ 선생님 등록을 눌러 추가하세요." : "해당 상태의 선생님이 없습니다."}</div>`;
+    : `<div class="empty">${tab === "전체" ? "요양보호사 선생님이 없습니다.<br>카드키 관리에서 요양보호사로 등록하면 여기에 자동으로 나타납니다." : "해당 상태의 선생님이 없습니다."}</div>`;
 }
 function renderKeys(){
-  const byNo = new Map(staff.map(s => [+s.no, s]));
+  const byNo = new Map(staff.filter(s => s.no).map(s => [+s.no, s]));
   const max = Math.max(total, ...staff.map(s => +s.no || 0));
-  const using = staff.filter(s => s.st === "배정 완료").length;
-  const lost = staff.filter(s => s.st === "분실").length;
-  $("ovSum").textContent = `사물함 ${total}개 · 배정 ${using} · 분실 ${lost}`;
+  $("ovSum").textContent = `사물함 ${total}개 · 배정 ${staff.filter(s => s.st === "배정 완료").length} · 분실 ${staff.filter(s => s.st === "분실").length}`;
   let h = "";
   for (let n = 1; n <= max; n++) {
     const s = byNo.get(n);
@@ -177,9 +188,21 @@ function renderKeys(){
   }
   $("keys").innerHTML = h;
 }
+function rowHTML(s){
+  return `
+    <div class="row" data-id="${s.id}">
+      <div class="num ${s.no ? "" : "none"}" style="background:var(${PASTEL[((+s.no || 1) - 1) % 8]})" data-act="edit">${s.no ? esc(s.no) : "–"}</div>
+      <div class="name" data-act="edit">${esc(s.name)}</div>
+      <button type="button" class="edit" data-act="edit" aria-label="${esc(s.name)} 수정">수정</button>
+      <div class="state">
+        <select class="st" data-s="${s.st}" aria-label="${esc(s.name)} 상태">${STATES.map(t => `<option ${t===s.st?"selected":""}>${t}</option>`).join("")}</select>
+      </div>
+    </div>`;
+}
+
 $("keys").addEventListener("click", e => {
   const k = e.target.closest(".key"); if (!k) return;
-  if (k.dataset.id) openForm(k.dataset.id); else { openForm(null); $("f-no").value = k.dataset.no; }
+  if (k.dataset.id) openForm(k.dataset.id); else openForm(null, k.dataset.no);
 });
 $("totalBtn").onclick = () => {
   const v = prompt("사물함은 모두 몇 개인가요?", String(total));
@@ -188,57 +211,38 @@ $("totalBtn").onclick = () => {
   if (!(n >= 1 && n <= 300)) { toast("1~300 사이 숫자로 입력하세요"); return; }
   total = n; localStorage.setItem(KEY + ":total", String(n)); render(); toast(`사물함 ${n}개`);
 };
-function rowHTML(s){
-  return `
-    <div class="row" data-id="${s.id}">
-      <div class="num" style="background:var(${PASTEL[(+s.no - 1 + 800) % 8]})" data-act="edit">${esc(s.no)}</div>
-      <div class="name" data-act="edit">${esc(s.name)}</div>
-      <button type="button" class="edit" data-act="edit" aria-label="${esc(s.name)} 수정">수정</button>
-      <div class="state">
-        <select class="st" data-s="${s.st}" aria-label="${esc(s.name)} 상태">${STATES.map(t => `<option ${t===s.st?"selected":""}>${t}</option>`).join("")}</select>
-      </div>
-    </div>`;
-}
-const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; render(); } });
 $("list").addEventListener("change", e => {
-  const row = e.target.closest(".row"); if (!row) return;
+  const row = e.target.closest(".row"); if (!row || !e.target.matches("select.st")) return;
   const s = staff.find(x => x.id === row.dataset.id); if (!s) return;
-  if (e.target.matches("select.st")) {
-    s.st = e.target.value;
-    if (s.st === "배정 완료" && !s.date) s.date = today();
-    save(); render(); toast(`${s.name} · ${s.st}`);
-  } else if (e.target.type === "date") { s.date = e.target.value; save(); toast("배정일이 변경되었습니다"); }
-});
-function toggleGroup(j){
-  if (tab !== "전체") return;
-  openGroups.has(j) ? openGroups.delete(j) : openGroups.add(j);
-  sessionStorage.setItem(KEY + ":open", JSON.stringify([...openGroups])); render();
-}
-$("list").addEventListener("keydown", e => {
-  const h = e.target.closest(".grp"); if (h && e.target === h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleGroup(h.dataset.g); }
+  if (e.target.value === "배정 완료" && !s.no) { toast("사물함 번호를 먼저 정하세요"); openForm(s.id); return; }
+  s.st = e.target.value; save(); render(); toast(`${s.name} · ${s.st}`);
 });
 $("list").addEventListener("click", e => {
-  const g = e.target.closest("[data-add]"); if (g) { openForm(null, g.dataset.add); return; }
-  const h = e.target.closest(".grp"); if (h) { toggleGroup(h.dataset.g); return; }
-  const a = e.target.closest("[data-act=edit]"); if (!a) return;
-  openForm(a.closest(".row").dataset.id);
+  const a = e.target.closest("[data-act=edit]"); if (a) openForm(a.closest(".row").dataset.id);
 });
 
+/* 배정 창: 새 배정이면 사물함 없는 선생님 중에서 고름, 수정이면 이름 고정 */
 $("f-st").innerHTML = STATES.map(t => `<option>${t}</option>`).join("");
-$("f-st").addEventListener("change", () => { if ($("f-st").value === "배정 완료" && !$("f-date").value) $("f-date").value = today(); });
-let pickJob = JOBS[0];
-function paintJobs(){ $("f-job").innerHTML = JOBS.map(j => `<button type="button" role="radio" aria-checked="${j===pickJob}" class="${j===pickJob?"on":""}" data-j="${j}">${j}</button>`).join(""); }
-$("f-job").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { pickJob = b.dataset.j; paintJobs(); } });
-function openForm(id, job){
+function nextNo(){ const used = new Set(staff.map(s => +s.no).filter(Boolean)); let n = 1; while (used.has(n)) n++; return pad(n); }
+function openForm(id, no){
   editId = id; const s = staff.find(x => x.id === id);
-  pickJob = s ? (JOBS.includes(s.job) ? s.job : JOBS[0]) : (job || pickJob); paintJobs();
-  $("formT").textContent = s ? "선생님 정보 수정" : "선생님 등록";
-  $("f-name").value = s ? s.name : ""; $("f-no").value = s ? s.no : nextNo();
-  $("f-st").value = s ? s.st : "배정 완료"; $("f-date").value = s ? (s.date || "") : today();
-  $("delBtn").hidden = !s; $("msg").textContent = "";
-  $("veil").hidden = false; setTimeout(() => $("f-name").focus(), 50);
+  $("msg").textContent = "";
+  if (s) {
+    $("formT").textContent = "사물함 정보 수정";
+    $("f-who").hidden = true; $("f-fixed").hidden = false; $("f-fixed").textContent = s.name + " 선생님";
+    $("f-no").value = s.no || ""; $("f-st").value = s.st;
+    $("delBtn").hidden = false; $("delBtn").textContent = s.src ? (s.no ? "배정 해제" : "") : "삭제";
+    if (s.src && !s.no) $("delBtn").hidden = true;
+  } else {
+    const free = staff.filter(x => !x.no).sort((a,b) => a.name.localeCompare(b.name, "ko"));
+    $("formT").textContent = "사물함 배정";
+    $("f-who").hidden = false; $("f-fixed").hidden = true;
+    $("f-who").innerHTML = free.length ? free.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("") : `<option value="">배정할 선생님이 없습니다</option>`;
+    if (!free.length) $("msg").textContent = "사물함이 없는 요양보호사 선생님이 없습니다. 카드키 관리에서 먼저 등록하세요.";
+    $("f-no").value = no || nextNo(); $("f-st").value = "배정 완료"; $("delBtn").hidden = true;
+  }
+  $("veil").hidden = false;
 }
 function closeForm(){ $("veil").hidden = true; editId = null; }
 $("addBtn").onclick = () => openForm(null);
@@ -246,26 +250,33 @@ $("cancelBtn").onclick = closeForm;
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeForm(); });
 $("delBtn").onclick = () => {
   const s = staff.find(x => x.id === editId); if (!s) return;
-  if (!confirm(`${s.name} 선생님을 목록에서 삭제할까요?`)) return;
-  staff = staff.filter(x => x.id !== editId); save(); closeForm(); render(); toast("삭제되었습니다");
+  if (s.src) {
+    if (!confirm(`${s.name} 선생님의 ${s.no}번 사물함 배정을 해제할까요?`)) return;
+    s.no = ""; s.st = "미배정"; toast("배정이 해제되었습니다");
+  } else {
+    if (!confirm(`${s.name} 선생님을 목록에서 삭제할까요?`)) return;
+    staff = staff.filter(x => x.id !== editId); toast("삭제되었습니다");
+  }
+  save(); closeForm(); render();
 };
 $("form").addEventListener("submit", e => {
   e.preventDefault();
-  const name = $("f-name").value.trim(), raw = $("f-no").value.trim();
-  if (!name) return;
-  if (!/^\d{1,4}$/.test(raw)) { $("msg").textContent = "사물함 번호는 숫자로 입력하세요."; return; }
-  const no = pad(+raw);
-  const dup = staff.find(x => +x.no === +no && x.id !== editId);
-  if (dup) { $("msg").textContent = `${no}번은 ${dup.name} 선생님에게 배정되어 있습니다.`; return; }
-  const st = $("f-st").value, date = $("f-date").value || (st === "배정 완료" ? today() : "");
-  const job = pickJob;
-  if (editId) Object.assign(staff.find(x => x.id === editId), {name, no, st, date, job});
-  else staff.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), name, no, st, date, job});
+  const id = editId || $("f-who").value; const s = staff.find(x => x.id === id);
+  if (!s) { $("msg").textContent = "선생님을 선택하세요."; return; }
+  const raw = $("f-no").value.trim(), st = $("f-st").value;
+  let no = "";
+  if (raw) {
+    if (!/^\d{1,4}$/.test(raw)) { $("msg").textContent = "사물함 번호는 숫자로 입력하세요."; return; }
+    no = pad(+raw);
+    const dup = staff.find(x => x.no && +x.no === +no && x.id !== s.id);
+    if (dup) { $("msg").textContent = `${no}번은 ${dup.name} 선생님에게 배정되어 있습니다.`; return; }
+  } else if (st !== "미배정") { $("msg").textContent = "사물함 번호를 입력하세요."; return; }
   const wasEdit = !!editId;
-  openGroups.add(job); sessionStorage.setItem(KEY + ":open", JSON.stringify([...openGroups]));
-  save(); closeForm(); render(); toast(wasEdit ? "수정되었습니다" : `${no}번 · ${name} 선생님이 등록되었습니다`);
+  Object.assign(s, {no, st}); save(); closeForm(); render();
+  toast(wasEdit ? "수정되었습니다" : `${no}번 · ${s.name} 선생님 배정`);
 });
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("veil").hidden) closeForm(); });
-render();
+addEventListener("pageshow", () => { staff = load(); sync(); render(); });
+sync(); render();
 </script>
 </body></html>

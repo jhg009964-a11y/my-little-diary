@@ -254,7 +254,7 @@ $("cancelBtn").onclick = closeForm;
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeForm(); });
 $("delBtn").onclick = () => {
   const s = staff.find(x => x.id === editId); if (!s) return;
-  if (!confirm(`${s.name} 선생님을 목록에서 삭제할까요?`)) return;
+  if (!confirm(`${s.name} 선생님을 삭제할까요?\n사물함 배정과 교육 수료 목록에서도 함께 빠집니다.`)) return;
   staff = staff.filter(x => x.id !== editId); save(); closeForm(); render(); toast("삭제되었습니다");
 };
 $("form").addEventListener("submit", e => {

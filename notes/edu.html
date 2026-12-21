@@ -55,6 +55,7 @@ td:first-child{background:#fffdf8}
 .form{background:var(--paper);width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:14px 14px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px);border-top:3px solid var(--brown)}
 .form h2{margin:0 0 12px;font-size:17px;letter-spacing:.08em}
 .form label.l{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
+.form input[type=text]:disabled{background:#f4f1ec;color:var(--sub)}
 .form input[type=text]{width:100%;border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-size:16px;background:#fff}
 .opts{display:flex;flex-direction:column;gap:2px;margin-top:4px}
 .opts label{display:flex;align-items:center;gap:8px;font-size:14.5px;padding:6px 0;cursor:pointer}
@@ -114,7 +115,7 @@ td:first-child{background:#fffdf8}
 <div class="toast" id="toast" hidden></div>
 
 <script>
-const KEY = "diary:note:edu";
+const KEY = "diary:note:edu", ROSTER = "diary:note:cardkey";
 const COLORS = ["--c1","--c2","--c3","--c4","--c5","--c6","--c7","--c8"];
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -128,6 +129,18 @@ function load(){
   return d;
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(data)); }
+// 카드키 관리의 선생님 목록과 맞춤: 새로 등록되면 추가, 이름·직업이 바뀌면 따라 바꾸고, 빠지면 여기서도 뺌
+function sync(){
+  let roster = []; try { roster = JSON.parse(localStorage.getItem(ROSTER)) || []; } catch(e){}
+  const ids = new Set(roster.map(r => r.id));
+  roster.forEach(r => {
+    let p = data.people.find(x => x.src === r.id) || data.people.find(x => !x.src && x.name === r.name);
+    if (p) Object.assign(p, {src: r.id, name: r.name, job: r.job || ""});
+    else data.people.push({id: uid(), src: r.id, name: r.name, job: r.job || "", done: {}});
+  });
+  data.people = data.people.filter(p => !p.src || ids.has(p.src));
+  save();
+}
 function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1800); }
 const color = i => `var(${COLORS[i % COLORS.length]})`;
 
@@ -139,12 +152,12 @@ function render(){
   }).join("");
   const only = $("onlyTodo").checked;
   const rows = P.filter(p => !only || C.some(c => !(p.done && p.done[c.id]))).sort((a,b) => a.name.localeCompare(b.name, "ko"));
-  if (!P.length) { $("sheet").innerHTML = `<div class="empty">등록된 선생님이 없습니다.<br>아래 ＋ 선생님 등록을 눌러 추가하세요.</div>`; return; }
+  if (!P.length) { $("sheet").innerHTML = `<div class="empty">등록된 선생님이 없습니다.<br>카드키 관리에서 선생님을 등록하면 여기에 자동으로 나타납니다.</div>`; return; }
   if (!rows.length) { $("sheet").innerHTML = `<div class="empty">모든 선생님이 수료했습니다. 🎉</div>`; return; }
   $("sheet").innerHTML = `<table><thead><tr><th scope="col">이름</th>${C.map(c => `<th scope="col" title="${esc(c.name)}">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>
     ${rows.map(p => {
       const n = C.filter(c => p.done && p.done[c.id]).length;
-      return `<tr data-id="${p.id}"><td><button type="button" class="nm" aria-label="${esc(p.name)} 수정">${esc(p.name)}<small>${n}/${C.length} 수료</small></button></td>
+      return `<tr data-id="${p.id}"><td><button type="button" class="nm" aria-label="${esc(p.name)} 수정">${esc(p.name)}<small>${p.job ? esc(p.job) + " · " : ""}${n}/${C.length} 수료</small></button></td>
       ${C.map((c, i) => { const on = !!(p.done && p.done[c.id]);
         return `<td><button type="button" class="chk" data-c="${c.id}" aria-pressed="${on}" aria-label="${esc(p.name)} ${esc(c.name)} ${on ? "수료" : "미수료"}" style="${on ? `background:${color(i)}` : ""}">${on ? "✓" : ""}</button></td>`; }).join("")}</tr>`;
     }).join("")}</tbody></table>`;
@@ -167,7 +180,9 @@ $("onlyTodo").onchange = render;
 function openPerson(id){
   editId = id; const p = data.people.find(x => x.id === id);
   $("pT").textContent = p ? "선생님 정보 수정" : "선생님 등록";
-  $("p-name").value = p ? p.name : ""; $("pDel").hidden = !p; $("pMsg").textContent = "";
+  $("p-name").value = p ? p.name : ""; $("pDel").hidden = !p || !!p.src;
+  $("p-name").disabled = !!(p && p.src);
+  $("pMsg").textContent = p && p.src ? "카드키 관리와 연결된 선생님입니다. 이름 변경·삭제는 카드키 관리에서 할 수 있습니다." : "";
   $("p-opts").innerHTML = data.courses.map(c => `<label><input type="checkbox" value="${c.id}" ${p && p.done && p.done[c.id] ? "checked" : ""}> ${esc(c.name)}</label>`).join("");
   $("pVeil").hidden = false; setTimeout(() => $("p-name").focus(), 50);
 }
@@ -178,7 +193,7 @@ $("pForm").addEventListener("submit", e => {
   if (data.people.some(x => x.name === name && x.id !== editId)) { $("pMsg").textContent = `${name} 선생님은 이미 등록되어 있습니다.`; return; }
   const done = {}; $("p-opts").querySelectorAll("input").forEach(i => { if (i.checked) done[i.value] = true; });
   const wasEdit = !!editId;
-  if (wasEdit) Object.assign(data.people.find(x => x.id === editId), {name, done});
+  if (wasEdit) { const p = data.people.find(x => x.id === editId); Object.assign(p, p.src ? {done} : {name, done}); }
   else data.people.push({id: uid(), name, done});
   save(); closeAll(); render(); toast(wasEdit ? "수정되었습니다" : `${name} 선생님이 등록되었습니다`);
 });
@@ -223,6 +238,7 @@ function closeAll(){ $("pVeil").hidden = true; $("cVeil").hidden = true; editId 
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = closeAll);
 document.querySelectorAll(".veil").forEach(v => v.addEventListener("click", e => { if (e.target === v) closeAll(); }));
 addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
-render();
+addEventListener("pageshow", () => { data = load(); sync(); render(); });
+sync(); render();
 </script>
 </body></html>
