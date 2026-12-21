@@ -158,7 +158,7 @@ function render(){
     .map(([t,n,c]) => `<div class="star" style="background:${c}"><b>${n}</b>${t}</div>`).join("");
   $("tabs").innerHTML = ["전체", ...STATES].map(t => `<button type="button" class="${t===tab?"on":""}" data-t="${t}">${t}</button>`).join("");
   const rows = staff.filter(s => tab === "전체" || s.st === tab).sort((a,b) => (+a.no) - (+b.no));
-  if (!rows.length && tab !== "전체") { $("list").innerHTML = `<div class="empty">해당 상태의 선생님이 없습니다.</div>`; return; }
+  if (!rows.length && tab !== "전체") { $("list").innerHTML = `<div class="empty">해당 상태의 선생님이 없습니다.</div>`; renderKeys(); return; }
   const groups = [...JOBS, "미분류"].map(j => [j, rows.filter(s => (JOBS.includes(s.job) ? s.job : "미분류") === j)])
     .filter(([j, list]) => list.length || (j !== "미분류" && tab === "전체"));
   // 그룹은 접힌 채로 시작, 이름을 누르면 선생님 목록이 펼쳐짐 (상태 탭으로 거를 땐 모두 펼침)
