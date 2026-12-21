@@ -1,0 +1,10 @@
+{
+  "appId": "com.jhg.dongsaengdiary",
+  "appName": "나의 다이어리",
+  "webDir": "bundle",
+  "server": {
+    "url": "https://jhg009964-a11y.github.io/my-little-diary/",
+    "errorPath": "offline.html",
+    "cleartext": false
+  }
+}
