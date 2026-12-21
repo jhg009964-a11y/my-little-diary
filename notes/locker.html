@@ -126,7 +126,7 @@ select.st[data-s="회수"]{background-color:#ecE9f4;border-color:var(--back)}
       <div><label for="f-no">사물함 번호</label><input id="f-no" inputmode="numeric" maxlength="4" placeholder="01" required></div>
       <div><label for="f-st">상태</label><select id="f-st"></select></div>
     </div>
-    <label for="f-date">배정일</label><input id="f-date" type="date">
+    <input id="f-date" type="hidden">
     <div class="msg" id="msg"></div>
     <div class="btns"><button type="button" class="b del" id="delBtn">삭제</button><span class="sp"></span>
       <button type="button" class="b" id="cancelBtn">취소</button><button type="submit" class="b dark">저장</button></div>
@@ -196,7 +196,6 @@ function rowHTML(s){
       <button type="button" class="edit" data-act="edit" aria-label="${esc(s.name)} 수정">수정</button>
       <div class="state">
         <select class="st" data-s="${s.st}" aria-label="${esc(s.name)} 상태">${STATES.map(t => `<option ${t===s.st?"selected":""}>${t}</option>`).join("")}</select>
-        ${s.st === "배정 완료" ? `<label class="date">배정일 <input type="date" value="${s.date||""}" aria-label="${esc(s.name)} 배정일"></label>` : ""}
       </div>
     </div>`;
 }

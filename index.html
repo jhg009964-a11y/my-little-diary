@@ -150,7 +150,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);ov
   const SEED = [{kr:"카드키 관리", d:"직원별 카드키 배정·분실·회수", url:"notes/cardkey.html", c:"#8a6a4f", locked:false,
                  en:"Card Keys", lab:"card key log", tag:"one key, one person"},
                 {kr:"사물함 배정", d:"요양보호사 사물함 36칸", url:"notes/locker.html", c:"#6f9a95", locked:false,
-                 en:"Lockers", lab:"locker room", tag:"a little space of my own"}];
+                 en:"Lockers", lab:"locker room", tag:"a little space of my own"},
+                {kr:"교육 수료", d:"보수교육·법정의무교육 수료 확인", url:"notes/edu.html", c:"#9fb2e3", locked:false,
+                 en:"Training Log", lab:"keep learning", tag:"every lesson, checked"}];
   const CK = KEY("data/users/local/covers");
   const cur = JSON.parse(localStorage.getItem(CK) || "null") || {slots: Array(9).fill({empty:true})};
   let changed = false;
