@@ -26,9 +26,9 @@ button,input,select{font:inherit;color:inherit}
 .wrap{max-width:640px;margin:0 auto;padding:18px 16px 90px}
 /* 별 스티커 요약 */
 .stars{display:flex;gap:10px;justify-content:center;margin:4px 0 18px}
-.star{width:76px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:#4b3a2e;
+.star{width:60px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:#4b3a2e;
   clip-path:polygon(50% 0%,57% 9%,67% 3%,71% 14%,82% 11%,83% 22%,94% 23%,91% 34%,100% 39%,94% 48%,100% 57%,92% 63%,96% 74%,85% 76%,84% 88%,73% 86%,68% 97%,58% 91%,50% 100%,42% 91%,32% 97%,27% 86%,16% 88%,15% 76%,4% 74%,8% 63%,0% 57%,6% 48%,0% 39%,9% 34%,6% 23%,17% 22%,18% 11%,29% 14%,33% 3%,43% 9%)}
-.star b{font-size:20px;line-height:1.1}
+.star b{font-size:16px;line-height:1.1}
 /* 탭 */
 .tabs{display:flex;border:1px solid var(--brown);border-bottom:0;border-radius:10px 10px 0 0;overflow:hidden;background:#fff}
 .tabs button{flex:1;border:0;background:none;padding:10px 4px;font-size:13.5px;cursor:pointer;border-right:1px solid var(--line);color:var(--ink)}
@@ -38,7 +38,7 @@ button,input,select{font:inherit;color:inherit}
 /* 목록 */
 .row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:12px 2px;border-bottom:1px dashed var(--line)}
 .row:last-child{border-bottom:0}
-.num{grid-row:1 / span 2;width:46px;height:34px;display:flex;align-items:center;justify-content:center;font-size:16px;letter-spacing:.12em;color:var(--ink);cursor:pointer;
+.num{grid-row:1 / span 2;width:36px;height:26px;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.08em;color:var(--ink);cursor:pointer;
   border:1px solid var(--brown);border-radius:2px;
   clip-path:polygon(0 8%,25% 0,50% 8%,75% 0,100% 8%,100% 100%,75% 92%,50% 100%,25% 92%,0 100%)}
 .name{font-size:16.5px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -52,8 +52,29 @@ select.st[data-s="분실"]{background-color:#fde9dc;border-color:var(--lost)}
 select.st[data-s="회수"]{background-color:#ecE9f4;border-color:var(--back)}
 .date{font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:4px}
 .date input{border:0;border-bottom:1px solid var(--line);background:transparent;font-size:12.5px;color:var(--ink);padding:2px 0;width:128px}
-.grp{display:flex;align-items:center;gap:8px;margin:14px 0 2px}
-.grp:first-child{margin-top:6px}
+.grp{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+.grp:last-of-type{border-bottom:0}
+.grp .chev{font-size:11px;color:var(--brown);width:12px;transition:transform .2s}
+.grp[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.members{padding:0 0 6px 20px;border-bottom:1px solid var(--line)}
+/* 카드키 현황 */
+.ovh{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 10px}
+.ovh h2{margin:0;font-size:15px;color:var(--brown);letter-spacing:.06em;white-space:nowrap}
+.ovh small{font-size:12px;color:var(--sub);order:3;width:100%}
+.ovh button{white-space:nowrap}
+.ovh button{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:12px;font-size:12px;padding:3px 10px;cursor:pointer;color:var(--brown)}
+.ov{border:1px solid var(--brown);border-radius:10px;background:rgba(255,255,255,.88);padding:12px;margin-bottom:18px}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}
+.key{border:1px solid var(--line);border-radius:6px;background:#fff;padding:6px 4px;text-align:center;cursor:pointer;min-height:50px}
+.key b{display:block;font-size:12px;color:var(--brown);letter-spacing:.08em}
+.key span{display:block;font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.key.free span{color:#c7b9ab;font-size:11.5px}
+.key[data-s="배정 완료"]{background:#e3eeee;border-color:var(--ok)}
+.key[data-s="분실"]{background:#fde9dc;border-color:var(--lost)}
+.key[data-s="회수"]{background:#ece9f4;border-color:var(--back)}
+.key[data-s="미배정"]{background:#f4f1ec}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--sub);margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px;border:1px solid var(--line)}
 .grp h3{margin:0;font-size:15px;color:var(--brown);letter-spacing:.06em;padding:3px 10px;background:#f5efe8;border-radius:2px}
 .grp h3::before{content:"· "}
 .grp small{font-size:12px;color:var(--sub)}
@@ -84,6 +105,11 @@ select.st[data-s="회수"]{background-color:#ecE9f4;border-color:var(--back)}
 
 <main class="wrap">
   <div class="stars" id="stars"></div>
+  <section class="ov" aria-labelledby="ovT">
+    <div class="ovh"><h2 id="ovT">카드키 현황</h2><small id="ovSum"></small><button type="button" id="totalBtn">보유 수량 변경</button></div>
+    <div class="keys" id="keys"></div>
+    <div class="legend"><span><i style="background:#e3eeee"></i>배정 완료</span><span><i style="background:#fde9dc"></i>분실</span><span><i style="background:#ece9f4"></i>회수</span><span><i style="background:#fff"></i>빈 카드키</span></div>
+  </section>
   <nav class="tabs" id="tabs"></nav>
   <section class="sheet" id="list"></section>
   <div class="foot">· my little diary ·</div>
@@ -115,6 +141,8 @@ const JOBS = ["요양보호사","사무실 직원","조리원","위생원"];
 const PASTEL =["--p1","--p2","--p3","--p4","--p5","--p6","--p7","--p8"];
 const $ = id => document.getElementById(id);
 let staff = load(), tab = "전체", editId = null;
+let total = parseInt(localStorage.getItem(KEY + ":total"), 10) || 20;
+const openGroups = new Set(JSON.parse(sessionStorage.getItem(KEY + ":open") || "[]"));
 
 function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
 function save(){ localStorage.setItem(KEY, JSON.stringify(staff)); }
@@ -133,10 +161,40 @@ function render(){
   if (!rows.length && tab !== "전체") { $("list").innerHTML = `<div class="empty">해당 상태의 선생님이 없습니다.</div>`; return; }
   const groups = [...JOBS, "미분류"].map(j => [j, rows.filter(s => (JOBS.includes(s.job) ? s.job : "미분류") === j)])
     .filter(([j, list]) => list.length || (j !== "미분류" && tab === "전체"));
-  $("list").innerHTML = groups.map(([j, list]) => `
-    <div class="grp"><h3>${j}</h3><small>${list.length}명</small>${j !== "미분류" ? `<button type="button" data-add="${j}">＋ 등록</button>` : ""}</div>
-    ${list.map(rowHTML).join("")}`).join("");
+  // 그룹은 접힌 채로 시작, 이름을 누르면 선생님 목록이 펼쳐짐 (상태 탭으로 거를 땐 모두 펼침)
+  $("list").innerHTML = groups.map(([j, list]) => {
+    const open = tab !== "전체" || openGroups.has(j);
+    return `
+    <div class="grp" role="button" tabindex="0" aria-expanded="${open}" aria-label="${j} ${list.length}명, 눌러서 목록 ${open ? "접기" : "펼치기"}" data-g="${j}"><span class="chev">▶</span><h3>${j}</h3><small>${list.length}명</small>${j !== "미분류" ? `<button type="button" data-add="${j}">＋ 등록</button>` : ""}</div>
+    ${open ? `<div class="members">${list.length ? list.map(rowHTML).join("") : `<div class="empty" style="padding:12px 0">등록된 선생님이 없습니다.</div>`}</div>` : ""}`;
+  }).join("");
+  renderKeys();
 }
+function renderKeys(){
+  const byNo = new Map(staff.map(s => [+s.no, s]));
+  const max = Math.max(total, ...staff.map(s => +s.no || 0));
+  const using = staff.filter(s => s.st === "배정 완료").length;
+  const lost = staff.filter(s => s.st === "분실").length;
+  $("ovSum").textContent = `보유 ${total}개 · 배정 ${using} · 분실 ${lost}`;
+  let h = "";
+  for (let n = 1; n <= max; n++) {
+    const s = byNo.get(n);
+    h += s ? `<button type="button" class="key" data-s="${s.st}" data-id="${s.id}" aria-label="${pad(n)}번 ${esc(s.name)} ${s.st}"><b>${pad(n)}</b><span>${esc(s.name)}</span></button>`
+           : `<button type="button" class="key free" data-no="${pad(n)}" aria-label="${pad(n)}번 빈 카드키, 눌러서 배정"><b>${pad(n)}</b><span>비어 있음</span></button>`;
+  }
+  $("keys").innerHTML = h;
+}
+$("keys").addEventListener("click", e => {
+  const k = e.target.closest(".key"); if (!k) return;
+  if (k.dataset.id) openForm(k.dataset.id); else { openForm(null); $("f-no").value = k.dataset.no; }
+});
+$("totalBtn").onclick = () => {
+  const v = prompt("보유한 카드키는 모두 몇 개인가요?", String(total));
+  if (v === null) return;
+  const n = parseInt(v, 10);
+  if (!(n >= 1 && n <= 300)) { toast("1~300 사이 숫자로 입력하세요"); return; }
+  total = n; localStorage.setItem(KEY + ":total", String(n)); render(); toast(`보유 카드키 ${n}개`);
+};
 function rowHTML(s){
   return `
     <div class="row" data-id="${s.id}">
@@ -161,8 +219,17 @@ $("list").addEventListener("change", e => {
     save(); render(); toast(`${s.name} · ${s.st}`);
   } else if (e.target.type === "date") { s.date = e.target.value; save(); toast("배정일이 변경되었습니다"); }
 });
+function toggleGroup(j){
+  if (tab !== "전체") return;
+  openGroups.has(j) ? openGroups.delete(j) : openGroups.add(j);
+  sessionStorage.setItem(KEY + ":open", JSON.stringify([...openGroups])); render();
+}
+$("list").addEventListener("keydown", e => {
+  const h = e.target.closest(".grp"); if (h && e.target === h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleGroup(h.dataset.g); }
+});
 $("list").addEventListener("click", e => {
   const g = e.target.closest("[data-add]"); if (g) { openForm(null, g.dataset.add); return; }
+  const h = e.target.closest(".grp"); if (h) { toggleGroup(h.dataset.g); return; }
   const a = e.target.closest("[data-act=edit]"); if (!a) return;
   openForm(a.closest(".row").dataset.id);
 });
@@ -203,6 +270,7 @@ $("form").addEventListener("submit", e => {
   if (editId) Object.assign(staff.find(x => x.id === editId), {name, no, st, date, job});
   else staff.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), name, no, st, date, job});
   const wasEdit = !!editId;
+  openGroups.add(job); sessionStorage.setItem(KEY + ":open", JSON.stringify([...openGroups]));
   save(); closeForm(); render(); toast(wasEdit ? "수정되었습니다" : `${job} · ${name} 선생님이 등록되었습니다`);
 });
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("veil").hidden) closeForm(); });
