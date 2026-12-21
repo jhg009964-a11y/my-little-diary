@@ -52,6 +52,15 @@ select.st[data-s="분실"]{background-color:#fde9dc;border-color:var(--lost)}
 select.st[data-s="회수"]{background-color:#ecE9f4;border-color:var(--back)}
 .date{font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:4px}
 .date input{border:0;border-bottom:1px solid var(--line);background:transparent;font-size:12.5px;color:var(--ink);padding:2px 0;width:128px}
+.grp{display:flex;align-items:center;gap:8px;margin:14px 0 2px}
+.grp:first-child{margin-top:6px}
+.grp h3{margin:0;font-size:15px;color:var(--brown);letter-spacing:.06em;padding:3px 10px;background:#f5efe8;border-radius:2px}
+.grp h3::before{content:"· "}
+.grp small{font-size:12px;color:var(--sub)}
+.grp button{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:12px;font-size:12px;padding:3px 10px;cursor:pointer;color:var(--brown)}
+.jobs{display:flex;flex-wrap:wrap;gap:6px}
+.jobs button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:6px 12px;font-size:14px;cursor:pointer}
+.jobs button.on{background:var(--brown);border-color:var(--brown);color:#fff}
 .empty{text-align:center;color:var(--sub);font-size:13.5px;padding:28px 0}
 /* 추가 버튼 + 입력 창 */
 .add{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);background:var(--brown);color:#fff;border:0;border-radius:22px;padding:11px 24px;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(90,69,53,.25)}
@@ -80,12 +89,13 @@ select.st[data-s="회수"]{background-color:#ecE9f4;border-color:var(--back)}
   <div class="foot">· my little diary ·</div>
 </main>
 
-<button class="add" id="addBtn">＋ 직원 등록</button>
+<button class="add" id="addBtn">＋ 선생님 등록</button>
 
 <div class="veil" id="veil" hidden>
   <form class="form" id="form">
     <h2 id="formT">직원 등록</h2>
-    <label for="f-name">직원 이름</label><input id="f-name" maxlength="20" placeholder="예: 김하늘" required autocomplete="off">
+    <label>직업 분류</label><div class="jobs" id="f-job" role="radiogroup" aria-label="직업 분류"></div>
+    <label for="f-name">선생님 이름</label><input id="f-name" maxlength="20" placeholder="예: 김하늘" required autocomplete="off">
     <div class="two">
       <div><label for="f-no">카드키 번호</label><input id="f-no" inputmode="numeric" maxlength="4" placeholder="01" required></div>
       <div><label for="f-st">상태</label><select id="f-st"></select></div>
@@ -101,7 +111,8 @@ select.st[data-s="회수"]{background-color:#ecE9f4;border-color:var(--back)}
 <script>
 const KEY = "diary:note:cardkey";
 const STATES = ["배정 완료","미배정","분실","회수"];
-const PASTEL = ["--p1","--p2","--p3","--p4","--p5","--p6","--p7","--p8"];
+const JOBS = ["요양보호사","사무실 직원","조리원","위생원"];
+const PASTEL =["--p1","--p2","--p3","--p4","--p5","--p6","--p7","--p8"];
 const $ = id => document.getElementById(id);
 let staff = load(), tab = "전체", editId = null;
 
@@ -119,8 +130,15 @@ function render(){
     .map(([t,n,c]) => `<div class="star" style="background:${c}"><b>${n}</b>${t}</div>`).join("");
   $("tabs").innerHTML = ["전체", ...STATES].map(t => `<button type="button" class="${t===tab?"on":""}" data-t="${t}">${t}</button>`).join("");
   const rows = staff.filter(s => tab === "전체" || s.st === tab).sort((a,b) => (+a.no) - (+b.no));
-  if (!rows.length) { $("list").innerHTML = `<div class="empty">${staff.length ? "해당 상태의 직원이 없습니다." : "등록된 직원이 없습니다.<br>아래 ＋ 직원 등록을 눌러 추가하세요."}</div>`; return; }
-  $("list").innerHTML = rows.map(s => `
+  if (!rows.length && tab !== "전체") { $("list").innerHTML = `<div class="empty">해당 상태의 선생님이 없습니다.</div>`; return; }
+  const groups = [...JOBS, "미분류"].map(j => [j, rows.filter(s => (JOBS.includes(s.job) ? s.job : "미분류") === j)])
+    .filter(([j, list]) => list.length || (j !== "미분류" && tab === "전체"));
+  $("list").innerHTML = groups.map(([j, list]) => `
+    <div class="grp"><h3>${j}</h3><small>${list.length}명</small>${j !== "미분류" ? `<button type="button" data-add="${j}">＋ 등록</button>` : ""}</div>
+    ${list.map(rowHTML).join("")}`).join("");
+}
+function rowHTML(s){
+  return `
     <div class="row" data-id="${s.id}">
       <div class="num" style="background:var(${PASTEL[(+s.no - 1 + 800) % 8]})" data-act="edit">${esc(s.no)}</div>
       <div class="name" data-act="edit">${esc(s.name)}</div>
@@ -129,7 +147,7 @@ function render(){
         <select class="st" data-s="${s.st}" aria-label="${esc(s.name)} 상태">${STATES.map(t => `<option ${t===s.st?"selected":""}>${t}</option>`).join("")}</select>
         ${s.st === "배정 완료" ? `<label class="date">배정일 <input type="date" value="${s.date||""}" aria-label="${esc(s.name)} 배정일"></label>` : ""}
       </div>
-    </div>`).join("");
+    </div>`;
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -144,15 +162,20 @@ $("list").addEventListener("change", e => {
   } else if (e.target.type === "date") { s.date = e.target.value; save(); toast("배정일이 변경되었습니다"); }
 });
 $("list").addEventListener("click", e => {
+  const g = e.target.closest("[data-add]"); if (g) { openForm(null, g.dataset.add); return; }
   const a = e.target.closest("[data-act=edit]"); if (!a) return;
   openForm(a.closest(".row").dataset.id);
 });
 
 $("f-st").innerHTML = STATES.map(t => `<option>${t}</option>`).join("");
 $("f-st").addEventListener("change", () => { if ($("f-st").value === "배정 완료" && !$("f-date").value) $("f-date").value = today(); });
-function openForm(id){
+let pickJob = JOBS[0];
+function paintJobs(){ $("f-job").innerHTML = JOBS.map(j => `<button type="button" role="radio" aria-checked="${j===pickJob}" class="${j===pickJob?"on":""}" data-j="${j}">${j}</button>`).join(""); }
+$("f-job").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { pickJob = b.dataset.j; paintJobs(); } });
+function openForm(id, job){
   editId = id; const s = staff.find(x => x.id === id);
-  $("formT").textContent = s ? "직원 정보 수정" : "직원 등록";
+  pickJob = s ? (JOBS.includes(s.job) ? s.job : JOBS[0]) : (job || pickJob); paintJobs();
+  $("formT").textContent = s ? "선생님 정보 수정" : "선생님 등록";
   $("f-name").value = s ? s.name : ""; $("f-no").value = s ? s.no : nextNo();
   $("f-st").value = s ? s.st : "배정 완료"; $("f-date").value = s ? (s.date || "") : today();
   $("delBtn").hidden = !s; $("msg").textContent = "";
@@ -164,7 +187,7 @@ $("cancelBtn").onclick = closeForm;
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeForm(); });
 $("delBtn").onclick = () => {
   const s = staff.find(x => x.id === editId); if (!s) return;
-  if (!confirm(`${s.name} 님을 목록에서 삭제할까요?`)) return;
+  if (!confirm(`${s.name} 선생님을 목록에서 삭제할까요?`)) return;
   staff = staff.filter(x => x.id !== editId); save(); closeForm(); render(); toast("삭제되었습니다");
 };
 $("form").addEventListener("submit", e => {
@@ -174,12 +197,13 @@ $("form").addEventListener("submit", e => {
   if (!/^\d{1,4}$/.test(raw)) { $("msg").textContent = "카드키 번호는 숫자로 입력하세요."; return; }
   const no = pad(+raw);
   const dup = staff.find(x => +x.no === +no && x.id !== editId);
-  if (dup) { $("msg").textContent = `${no}번은 ${dup.name} 님에게 배정되어 있습니다.`; return; }
+  if (dup) { $("msg").textContent = `${no}번은 ${dup.name} 선생님에게 배정되어 있습니다.`; return; }
   const st = $("f-st").value, date = $("f-date").value || (st === "배정 완료" ? today() : "");
-  if (editId) Object.assign(staff.find(x => x.id === editId), {name, no, st, date});
-  else staff.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), name, no, st, date});
+  const job = pickJob;
+  if (editId) Object.assign(staff.find(x => x.id === editId), {name, no, st, date, job});
+  else staff.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), name, no, st, date, job});
   const wasEdit = !!editId;
-  save(); closeForm(); render(); toast(wasEdit ? "수정되었습니다" : `${name} 님이 등록되었습니다`);
+  save(); closeForm(); render(); toast(wasEdit ? "수정되었습니다" : `${job} · ${name} 선생님이 등록되었습니다`);
 });
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("veil").hidden) closeForm(); });
 render();
