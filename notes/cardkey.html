@@ -137,7 +137,7 @@ select.st[data-s="회수"]{background-color:#ecE9f4;border-color:var(--back)}
 <script>
 const KEY = "diary:note:cardkey";
 const STATES = ["배정 완료","미배정","분실","회수"];
-const JOBS = ["요양보호사","간호조무사","작업치료사","사회복지사","사무실 직원","조리원","위생원"];
+const JOBS = ["요양보호사","간호조무사","작업치료사","사회복지사","시설장","조리원","위생원"];
 const PASTEL =["--p1","--p2","--p3","--p4","--p5","--p6","--p7","--p8"];
 const $ = id => document.getElementById(id);
 let staff = load(), tab = "전체", editId = null;
@@ -159,13 +159,13 @@ function render(){
   $("tabs").innerHTML = ["전체", ...STATES].map(t => `<button type="button" class="${t===tab?"on":""}" data-t="${t}">${t}</button>`).join("");
   const rows = staff.filter(s => tab === "전체" || s.st === tab).sort((a,b) => (+a.no) - (+b.no));
   if (!rows.length && tab !== "전체") { $("list").innerHTML = `<div class="empty">해당 상태의 선생님이 없습니다.</div>`; renderKeys(); return; }
-  const groups = [...JOBS, "미분류"].map(j => [j, rows.filter(s => (JOBS.includes(s.job) ? s.job : "미분류") === j)])
-    .filter(([j, list]) => list.length || (j !== "미분류" && tab === "전체"));
+  const groups = [...JOBS, "그 외"].map(j => [j, rows.filter(s => (JOBS.includes(s.job) ? s.job : "그 외") === j)])
+    .filter(([j, list]) => list.length || (j !== "그 외" && tab === "전체"));
   // 그룹은 접힌 채로 시작, 이름을 누르면 선생님 목록이 펼쳐짐 (상태 탭으로 거를 땐 모두 펼침)
   $("list").innerHTML = groups.map(([j, list]) => {
     const open = tab !== "전체" || openGroups.has(j);
     return `
-    <div class="grp" role="button" tabindex="0" aria-expanded="${open}" aria-label="${j} ${list.length}명, 눌러서 목록 ${open ? "접기" : "펼치기"}" data-g="${j}"><span class="chev">▶</span><h3>${j}</h3><small>${list.length}명</small>${j !== "미분류" ? `<button type="button" data-add="${j}">＋ 등록</button>` : ""}</div>
+    <div class="grp" role="button" tabindex="0" aria-expanded="${open}" aria-label="${j} ${list.length}명, 눌러서 목록 ${open ? "접기" : "펼치기"}" data-g="${j}"><span class="chev">▶</span><h3>${j}</h3><small>${list.length}명</small>${j !== "그 외" ? `<button type="button" data-add="${j}">＋ 등록</button>` : ""}</div>
     ${open ? `<div class="members">${list.length ? list.map(rowHTML).join("") : `<div class="empty" style="padding:12px 0">등록된 선생님이 없습니다.</div>`}</div>` : ""}`;
   }).join("");
   renderKeys();

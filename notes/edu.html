@@ -137,7 +137,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
 let data = load(), editId = null, draft = null;
-const GROUPS = ["요양보호사","간호조무사","작업치료사","사회복지사"], OTHER = "그 외";
+const GROUPS = ["요양보호사","간호조무사","작업치료사","사회복지사","시설장"], OTHER = "그 외";
 const catOf = p => GROUPS.includes(p.job) ? p.job : OTHER;
 let cat = sessionStorage.getItem(KEY + ":cat") || GROUPS[0], pickJob = GROUPS[0];
 function load(){
