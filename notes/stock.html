@@ -159,7 +159,7 @@ h3.sub{font-size:14px;color:var(--brown);margin:14px 0 6px;letter-spacing:.06em}
     </section>
     <!-- 월별 정리 -->
     <section data-p="month" aria-labelledby="monT">
-      <div class="bh"><h2 id="monT"></h2><small>달력에서 보고 있는 달의 소비 · 남은 재고 · 평균 사용량입니다.</small></div>
+      <div class="bh"><h2 id="monT"></h2><small>달력에서 보고 있는 달의 입고 · 남은 재고 · 월 평균 사용입니다. 물품을 누르면 자세히 볼 수 있습니다.</small></div>
       <div id="month"></div>
     </section>
   </div>
@@ -378,23 +378,21 @@ function renderMonth(all){
   $("monT").textContent = `${ymLabel(view)} 정리`;
   if (!all.length) { $("month").innerHTML = `<div class="empty">물품을 등록하면 달마다 정리해 드립니다.</div>`; return; }
   const t = today(), end = `${view}-${pad(lastDay(view))}`, upto = end < t ? end : t, future = `${view}-01` > t;
-  let partial = false;
+  // 개수 + (단위가 있으면) 몇 박스에 해당하는지. 예: 42개 / 약 1.4박스
+  const cell = (n, it) => n == null ? "–" : `${fmt(n)}${esc(unitOf(it))}` + (perOf(it) > 1 ? `<small>약 ${fmt(n / perOf(it))}박스</small>` : "");
   const body = all.map(([it, r]) => {
-    const o = monthly(r).get(view) || {in:0, use:0, useDays:0}, u = esc(unitOf(it));
-    const st = future ? null : stockAt(r, upto);
-    const span = Math.max(0, dayNo(upto) - dayNo(`${view}-01`) + 1);
-    const part = o.useDays > 0 && o.useDays < span; if (part) partial = true;
-    return `<tr data-id="${it.id}"><td>${esc(it.name)}</td>
-      <td class="n">${o.in ? fmt(o.in) : "–"}</td>
-      <td class="n">${o.useDays ? fmt(o.use) + (part ? "*" : "") : "–"}</td>
-      <td class="n">${st ? fmt(st.qty) : "–"}</td>
-      <td class="n">${r.monthUse != null ? fmt(r.monthUse) : "–"}<small>${u}</small></td></tr>`;
+    const o = monthly(r).get(view) || {in:0}, st = future ? null : stockAt(r, upto);
+    return `<tr data-id="${it.id}"><td>${esc(it.name)}${perOf(it) > 1 ? `<small>1박스 = ${perOf(it)}${esc(unitOf(it))}</small>` : ""}</td>
+      <td class="n">${o.in ? cell(o.in, it) : "–"}</td>
+      <td class="n">${cell(st ? st.qty : null, it)}</td>
+      <td class="n">${cell(r.monthUse, it)}</td></tr>`;
   }).join("");
-  $("month").innerHTML = `<table class="xl"><colgroup><col><col style="width:16%"><col style="width:16%"><col style="width:17%"><col style="width:19%"></colgroup>
-    <thead><tr><th>물품</th><th>입고</th><th>소비</th><th>남은<br>재고</th><th>월 평균<br>사용</th></tr></thead><tbody>${body}</tbody></table>
-    <div class="hint">· 소비 = 남은 재고를 적은 날 사이에 줄어든 양(그 사이 입고 포함)을 날짜별로 나눠 이 달 몫만 더한 값입니다.<br>
-    · 남은 재고 = ${t.startsWith(view) ? "오늘" : "그 달 마지막 날"} 기준, 마지막으로 적은 재고 + 그 뒤 입고입니다.<br>
-    · 월 평균 사용 = 지금까지 전체 기록으로 계산한 한 달 평균입니다.${partial ? "<br>· * 표시는 남은 재고 기록이 이 달의 일부 기간만 걸쳐 있어 실제보다 적게 나올 수 있습니다." : ""}</div>`;
+  $("month").innerHTML = `<table class="xl"><colgroup><col><col style="width:22%"><col style="width:22%"><col style="width:24%"></colgroup>
+    <thead><tr><th>물품</th><th>입고</th><th>남은 재고</th><th>월 평균<br>사용</th></tr></thead><tbody>${body}</tbody></table>
+    <div class="hint">· 입고 = 이 달에 들어온 총 수량입니다.<br>
+    · 남은 재고 = ${t.startsWith(view) ? "오늘" : "그 달 마지막 날"} 기준, 마지막으로 적은 남은 재고 + 그 뒤 입고입니다.<br>
+    · 월 평균 사용 = 지금까지 기록으로 계산한 한 달 평균 사용 개수입니다.<br>
+    · 박스 수는 물품의 단위(몇 개씩)로 나눈 값입니다.</div>`;
 }
 $("month").addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if (tr) openDetail(tr.dataset.id); });
 
