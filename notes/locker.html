@@ -271,16 +271,21 @@ $("form").addEventListener("submit", e => {
   const id = editId || $("f-who").value; const s = staff.find(x => x.id === id);
   if (!s) { $("msg").textContent = "선생님을 선택하세요."; return; }
   const raw = $("f-no").value.trim(), st = $("f-st").value;
-  let no = "";
+  let no = "", swapped = null;
   if (raw) {
     if (!/^\d{1,4}$/.test(raw)) { $("msg").textContent = "사물함 번호는 숫자로 입력하세요."; return; }
     no = pad(+raw);
+    // 이미 다른 선생님이 쓰는 번호를 고르면 두 분의 사물함 번호를 서로 맞바꿈 (내 번호가 없었으면 상대는 미배정이 됨)
     const dup = staff.find(x => x.no && +x.no === +no && x.id !== s.id);
-    if (dup) { $("msg").textContent = `${no}번은 ${dup.name} 선생님에게 배정되어 있습니다.`; return; }
+    if (dup) {
+      const to = s.no ? `${s.no}번` : "번호 없음(미배정)";
+      if (!confirm(`${no}번은 ${dup.name} 선생님(${dup.st}) 사물함입니다.\n서로 바꿀까요?\n\n${s.name} 선생님: ${s.no ? s.no + "번" : "번호 없음"} → ${no}번\n${dup.name} 선생님: ${no}번 → ${to}`)) return;
+      dup.no = s.no || ""; if (!dup.no) dup.st = "미배정"; swapped = dup;
+    }
   } else if (st !== "미배정") { $("msg").textContent = "사물함 번호를 입력하세요."; return; }
   const wasEdit = !!editId;
   Object.assign(s, {no, st}); save(); closeForm(); render();
-  toast(wasEdit ? "수정되었습니다" : `${no}번 · ${s.name} 선생님 배정`);
+  toast(swapped ? `${s.name} ${no}번 ↔ ${swapped.name} ${swapped.no ? swapped.no + "번" : "미배정"} 바꿨습니다` : wasEdit ? "수정되었습니다" : `${no}번 · ${s.name} 선생님 배정`);
 });
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("veil").hidden) closeForm(); });
 addEventListener("pageshow", () => { staff = load(); sync(); render(); });

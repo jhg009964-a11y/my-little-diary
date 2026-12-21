@@ -273,14 +273,22 @@ $("form").addEventListener("submit", e => {
   if (!/^\d{1,4}$/.test(raw)) { $("msg").textContent = "카드키 번호는 숫자로 입력하세요."; return; }
   const no = pad(+raw);
   const dup = staff.find(x => +x.no === +no && x.id !== editId);
-  if (dup) { $("msg").textContent = `${no}번은 ${dup.name} 선생님에게 배정되어 있습니다.`; return; }
+  const me = staff.find(x => x.id === editId);
+  // 이미 다른 선생님이 쓰는 번호를 고르면: 수정 중이면 두 분의 카드키 번호를 서로 맞바꿈
+  let swapped = null;
+  if (dup) {
+    if (!me) { $("msg").textContent = `${no}번은 ${dup.name} 선생님 카드키입니다. 다른 번호를 고르거나, ${dup.name} 선생님 정보에서 번호를 바꿔 주세요.`; return; }
+    if (!confirm(`${no}번은 ${dup.name} 선생님(${dup.st}) 카드키입니다.\n서로 바꿀까요?\n\n${me.name} 선생님: ${me.no}번 → ${no}번\n${dup.name} 선생님: ${no}번 → ${me.no}번`)) return;
+    dup.no = me.no; swapped = dup;
+  }
   const st = $("f-st").value, date = $("f-date").value || (st === "배정 완료" ? today() : "");
   const job = pickJob;
   if (editId) Object.assign(staff.find(x => x.id === editId), {name, no, st, date, job});
   else staff.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), name, no, st, date, job});
   const wasEdit = !!editId;
   openGroups.add(job); sessionStorage.setItem(KEY + ":open", JSON.stringify([...openGroups]));
-  save(); closeForm(); render(); toast(wasEdit ? "수정되었습니다" : `${job} · ${name} 선생님이 등록되었습니다`);
+  save(); closeForm(); render();
+  toast(swapped ? `${name} ${no}번 ↔ ${swapped.name} ${swapped.no}번 바꿨습니다` : wasEdit ? "수정되었습니다" : `${job} · ${name} 선생님이 등록되었습니다`);
 });
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("veil").hidden) closeForm(); });
 render();
