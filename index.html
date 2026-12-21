@@ -152,7 +152,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);ov
                 {kr:"사물함 배정", d:"요양보호사 사물함 36칸", url:"notes/locker.html", c:"#6f9a95", locked:false,
                  en:"Lockers", lab:"locker room", tag:"a little space of my own"},
                 {kr:"교육 수료", d:"보수교육·법정의무교육 수료 확인", url:"notes/edu.html", c:"#9fb2e3", locked:false,
-                 en:"Training Log", lab:"keep learning", tag:"every lesson, checked"}];
+                 en:"Training Log", lab:"keep learning", tag:"every lesson, checked"},
+                {kr:"물품 재고", d:"입고·재고 기록과 월 평균 정리", url:"notes/stock.html", c:"#d9a184", locked:false,
+                 en:"Supplies", lab:"stock room", tag:"in, out, and what's left"}];
   const CK = KEY("data/users/local/covers");
   const cur = JSON.parse(localStorage.getItem(CK) || "null") || {slots: Array(9).fill({empty:true})};
   let changed = false;

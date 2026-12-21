@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>물품 재고</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 아이코닉 굿노트 톤: 모눈 종이 + 갈색 선 + 파스텔 책 모양 번호 + 별 스티커 */
+:root{
+  --paper:#fffdf8; --grid:#efe9e0; --brown:#8a6a4f; --ink:#5a4535; --sub:#a08b78; --line:#d9cbbb;
+  --p1:#e9e4df; --p2:#cddcdc; --p3:#e6f0e0; --p4:#e4e2ee; --p5:#fbe6d8; --p6:#d3dcf3; --p7:#fbf7d3; --p8:#f1e2ec;
+  --in:#9bbcbc; --use:#f3b08a; --low:#e3b7cf;
+  --f:"Gowun Batang","Noto Serif KR",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--f);color:var(--ink);background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:18px 18px;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+.top{background:var(--brown);color:#fff;display:flex;align-items:center;gap:10px;padding:14px max(16px,env(safe-area-inset-right,0)) 14px max(16px,env(safe-area-inset-left,0))}
+.top a{color:#fff;text-decoration:none;font-size:20px;line-height:1;padding:2px 6px 2px 0}
+.top h1{font-size:18px;margin:0;letter-spacing:.12em;font-weight:700}
+.top .tag{margin-left:auto;font-size:11.5px;letter-spacing:.08em;opacity:.9}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px 96px}
+/* 별 스티커 요약 */
+.stars{display:flex;gap:10px;justify-content:center;margin:4px 0 18px}
+.star{width:62px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:#4b3a2e;text-align:center;
+  clip-path:polygon(50% 0%,57% 9%,67% 3%,71% 14%,82% 11%,83% 22%,94% 23%,91% 34%,100% 39%,94% 48%,100% 57%,92% 63%,96% 74%,85% 76%,84% 88%,73% 86%,68% 97%,58% 91%,50% 100%,42% 91%,32% 97%,27% 86%,16% 88%,15% 76%,4% 74%,8% 63%,0% 57%,6% 48%,0% 39%,9% 34%,6% 23%,17% 22%,18% 11%,29% 14%,33% 3%,43% 9%)}
+.star b{font-size:16px;line-height:1.1}
+/* 상자 */
+.box{border:1px solid var(--brown);border-radius:10px;background:rgba(255,255,255,.88);padding:12px;margin-bottom:18px}
+.bh{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 8px}
+.bh h2{margin:0;font-size:15px;color:var(--brown);letter-spacing:.06em}
+.bh h2::before{content:"· "}
+.bh small{font-size:12px;color:var(--sub);width:100%}
+.bh select{margin-left:auto;border:1px solid var(--line);border-radius:12px;font-size:12.5px;padding:3px 8px;background:#fff;color:var(--brown)}
+/* 물품 목록 */
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:12px 2px;border-bottom:1px dashed var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.num{grid-row:1 / span 2;width:36px;height:26px;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.08em;
+  border:1px solid var(--brown);border-radius:2px;clip-path:polygon(0 8%,25% 0,50% 8%,75% 0,100% 8%,100% 100%,75% 92%,50% 100%,25% 92%,0 100%)}
+.name{font-size:16.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.name small{font-weight:400;font-size:12px;color:var(--sub);margin-left:4px}
+.now{grid-row:1;grid-column:3;font-size:15px;font-weight:700;text-align:right;white-space:nowrap}
+.now small{font-size:11.5px;font-weight:400;color:var(--sub)}
+.meta{grid-column:2 / span 2;display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.chip{border:1px solid var(--line);border-radius:10px;padding:1px 8px;background:#fff;color:var(--ink)}
+.chip.in{background:#e3eeee;border-color:var(--in)}
+.chip.use{background:#fde9dc;border-color:var(--use)}
+.chip.low{background:#f6e3ee;border-color:var(--low);color:#8b4a6c}
+.chip.wait{color:var(--sub)}
+/* 월별 표 */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:7px 4px;text-align:right}
+th{color:var(--brown);font-weight:700;font-size:12px;border-bottom:1px solid var(--brown)}
+th:first-child,td:first-child{text-align:left}
+tfoot td{font-weight:700;border-bottom:0;border-top:1px solid var(--brown)}
+.bar{display:inline-block;height:6px;border-radius:3px;vertical-align:middle;margin-right:4px}
+.hint{font-size:11.5px;color:var(--sub);margin-top:8px;line-height:1.5}
+.empty{text-align:center;color:var(--sub);font-size:13.5px;padding:24px 0;line-height:1.6}
+/* 아래 버튼 */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;gap:8px}
+.dock button{background:var(--brown);color:#fff;border:0;border-radius:22px;padding:11px 18px;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(90,69,53,.25);white-space:nowrap}
+.dock button.light{background:#fff;color:var(--brown);border:1px solid var(--brown)}
+/* 창 */
+.veil{position:fixed;inset:0;background:rgba(60,45,35,.35);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+#veil{z-index:12} /* 기록 창은 상세 창 위에 */
+.form{background:var(--paper);width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:14px 14px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px);border-top:3px solid var(--brown)}
+.form h2{margin:0 0 12px;font-size:17px;letter-spacing:.08em}
+.form label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
+.form input,.form select{width:100%;border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-size:16px;background:#fff}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;border:1px solid var(--brown);border-radius:16px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;padding:8px;font-size:14px;cursor:pointer}
+.seg button.on{background:var(--brown);color:#fff}
+.msg{font-size:12px;color:#b55d3b;min-height:16px;margin-top:8px}
+.btns{display:flex;gap:8px;margin-top:10px;align-items:center}
+.btns .sp{flex:1}
+.b{border:1px solid var(--brown);background:#fff;border-radius:16px;padding:7px 16px;font-size:14px;cursor:pointer}
+.b.dark{background:var(--brown);color:#fff}
+.b.del{border-color:transparent;color:#b55d3b;background:none}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+.stat div{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px 4px;text-align:center;font-size:11.5px;color:var(--sub)}
+.stat b{display:block;font-size:17px;color:var(--ink)}
+.log{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px;cursor:pointer}
+.log .d{color:var(--sub);font-size:12.5px;width:78px}
+.log .k{font-size:11.5px;border-radius:9px;padding:1px 7px;border:1px solid var(--line)}
+.log .k.in{background:#e3eeee;border-color:var(--in)}
+.log .k.count{background:#ece9f4;border-color:#c7c1d8}
+.log .q{margin-left:auto;font-weight:700}
+.log .m{color:var(--sub);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}
+h3.sub{font-size:14px;color:var(--brown);margin:14px 0 4px;letter-spacing:.06em}
+.foot{text-align:center;font-size:11px;color:var(--sub);letter-spacing:.1em;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;padding:7px 14px;border-radius:16px;z-index:20}
+</style></head><body>
+
+<header class="top"><a href="../index.html" aria-label="다이어리로 돌아가기">‹</a><h1>물품 재고</h1><span class="tag">입고 · 재고 · 월 평균</span></header>
+
+<main class="wrap">
+  <div class="stars" id="stars"></div>
+
+  <section class="box" aria-labelledby="listT">
+    <div class="bh"><h2 id="listT">물품 목록</h2><small>눌러서 기록과 월별 정리를 볼 수 있습니다.</small></div>
+    <div id="list"></div>
+  </section>
+
+  <section class="box" aria-labelledby="monT">
+    <div class="bh"><h2 id="monT">월별 정리</h2><select id="monItem" aria-label="물품 선택"></select>
+      <small>한 달 동안 얼마나 들어오고 얼마나 썼는지 보여 드립니다.</small></div>
+    <div id="month"></div>
+  </section>
+
+  <div class="foot">· my little diary ·</div>
+</main>
+
+<div class="dock"><button type="button" id="inBtn">＋ 입고 기록</button><button type="button" class="light" id="cntBtn">재고 확인</button></div>
+
+<!-- 기록 창 -->
+<div class="veil" id="veil" hidden>
+  <form class="form" id="form">
+    <h2 id="formT">입고 기록</h2>
+    <div class="seg" id="seg"><button type="button" data-k="in">입고</button><button type="button" data-k="count">재고 확인</button></div>
+    <label for="f-item">물품</label><select id="f-item"></select>
+    <div id="newBox" hidden>
+      <div class="two">
+        <div><label for="f-name">새 물품 이름</label><input id="f-name" maxlength="30" placeholder="예: 기저귀(대)"></div>
+        <div><label for="f-unit">단위</label><input id="f-unit" maxlength="6" placeholder="개 · 박스 · 팩"></div>
+      </div>
+    </div>
+    <div class="two">
+      <div><label for="f-date" id="dateL">입고일</label><input id="f-date" type="date"></div>
+      <div><label for="f-qty" id="qtyL">입고 개수</label><input id="f-qty" inputmode="decimal" placeholder="0"></div>
+    </div>
+    <label for="f-memo">메모 (선택)</label><input id="f-memo" maxlength="40" placeholder="예: 3주 전 주문분">
+    <div class="hint" id="kindHint"></div>
+    <div class="msg" id="msg"></div>
+    <div class="btns"><button type="button" class="b del" id="delLog">삭제</button><span class="sp"></span>
+      <button type="button" class="b" data-close>취소</button><button type="submit" class="b dark">저장</button></div>
+  </form>
+</div>
+
+<!-- 물품 상세 창 -->
+<div class="veil" id="detail" hidden>
+  <div class="form">
+    <h2 id="dT"></h2>
+    <div class="stat" id="dStat"></div>
+    <div id="dNote" class="hint" style="margin-top:0"></div>
+    <h3 class="sub">월별 정리</h3>
+    <div id="dMonth"></div>
+    <h3 class="sub">기록</h3>
+    <div id="dLogs"></div>
+    <div class="btns"><button type="button" class="b del" id="delItem">물품 삭제</button><button type="button" class="b del" id="renItem" style="color:var(--brown)">이름 · 단위 수정</button><span class="sp"></span>
+      <button type="button" class="b" data-close>닫기</button></div>
+    <div class="btns"><span class="sp"></span><button type="button" class="b" id="dCnt">재고 확인</button><button type="button" class="b dark" id="dIn">＋ 입고</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const KEY = "diary:note:stock";
+const PASTEL = ["--p1","--p2","--p3","--p4","--p5","--p6","--p7","--p8"];
+const MONTH_DAYS = 30.44;
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const pad = n => String(n).padStart(2,"0");
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const dayNo = s => Math.round(Date.UTC(+s.slice(0,4), +s.slice(5,7)-1, +s.slice(8,10)) / 864e5);
+const dayStr = n => new Date(n * 864e5).toISOString().slice(0,10);
+const fmt = n => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+const md = s => `${+s.slice(5,7)}/${+s.slice(8,10)}`;
+
+let db = load(), kind = "in", editLog = null, openItem = null;
+function load(){ try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.items)) return v; } catch(e){} return {items:[], logs:[]}; }
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1800); }
+const itemById = id => db.items.find(x => x.id === id);
+
+/* 계산
+   - 소비량: 두 번의 재고 확인 사이에 "앞 재고 + 그 사이 입고 − 뒤 재고"
+   - 같은 날 입고와 재고 확인이 있으면, 입고가 들어온 뒤에 센 것으로 봅니다
+   - 월 평균 소비: 첫 재고 확인부터 마지막 재고 확인까지 쓴 양 ÷ 그 기간(개월)
+   - 월 평균 입고: 첫 기록부터 오늘까지 들어온 양 ÷ 그 기간(개월, 한 달보다 짧으면 한 달로) */
+function calc(item){
+  const logs = db.logs.filter(l => l.item === item.id).sort((a,b) => a.date.localeCompare(b.date) || (a.kind === "in" ? -1 : 1));
+  const ins = logs.filter(l => l.kind === "in"), counts = logs.filter(l => l.kind === "count");
+  const r = {logs, ins, counts, intervals: [], used: 0, useDays: 0};
+  for (let i = 1; i < counts.length; i++) {
+    const a = counts[i-1], b = counts[i];
+    const got = ins.filter(l => l.date > a.date && l.date <= b.date).reduce((s,l) => s + l.qty, 0);
+    const used = Math.max(0, a.qty + got - b.qty), days = dayNo(b.date) - dayNo(a.date);
+    if (days > 0) { r.intervals.push({from: a.date, to: b.date, used, days}); r.used += used; r.useDays += days; }
+  }
+  r.monthUse = r.useDays > 0 ? r.used / r.useDays * MONTH_DAYS : null;
+  const inSum = ins.reduce((s,l) => s + l.qty, 0);
+  if (logs.length) {
+    const span = Math.max(dayNo(today()) - dayNo(logs[0].date) + 1, MONTH_DAYS);
+    r.monthIn = inSum / span * MONTH_DAYS;
+  } else r.monthIn = null;
+  const last = counts[counts.length - 1];
+  if (last) {
+    r.lastCount = last;
+    r.after = ins.filter(l => l.date > last.date).reduce((s,l) => s + l.qty, 0);
+    r.now = last.qty + r.after;
+    r.months = r.monthUse ? r.now / r.monthUse : null;
+  } else { r.now = null; r.months = null; }
+  return r;
+}
+
+/* 월별: 입고는 입고일의 달, 소비는 두 확인 사이 날짜에 고르게 나눠 각 달에 넣음 */
+function monthly(item, r){
+  const m = new Map(), add = (k, f, v) => { const o = m.get(k) || {in:0, use:0, useDays:0}; o[f] += v; m.set(k, o); };
+  r.ins.forEach(l => add(l.date.slice(0,7), "in", l.qty));
+  r.intervals.forEach(iv => {
+    const per = iv.used / iv.days;
+    for (let d = dayNo(iv.from) + 1; d <= dayNo(iv.to); d++) { const k = dayStr(d).slice(0,7); add(k, "use", per); add(k, "useDays", 1); }
+  });
+  return [...m.entries()].sort((a,b) => b[0].localeCompare(a[0]));
+}
+
+function monthTable(item, r, limit){
+  const rows = monthly(item, r).slice(0, limit || 99), u = esc(item.unit || "개");
+  if (!rows.length) return `<div class="empty">아직 기록이 없습니다.</div>`;
+  const max = Math.max(1, ...rows.map(([,o]) => Math.max(o.in, o.use)));
+  const bar = (v, c) => `<span class="bar" style="width:${Math.round(v / max * 46)}px;background:${c}"></span>`;
+  return `<table><thead><tr><th>달</th><th>입고</th><th>소비</th></tr></thead><tbody>` +
+    rows.map(([k,o]) => `<tr><td>${k.slice(0,4)}년 ${+k.slice(5)}월</td><td>${bar(o.in,"var(--in)")}${fmt(o.in)}</td>
+      <td>${o.useDays ? bar(o.use,"var(--use)") + fmt(o.use) + (o.useDays < 25 ? ` <small style="color:var(--sub)">(${o.useDays}일분)</small>` : "") : `<span style="color:var(--sub)">–</span>`}</td></tr>`).join("") +
+    `</tbody><tfoot><tr><td>월 평균</td><td>${r.monthIn == null ? "–" : fmt(r.monthIn) + u}</td><td>${r.monthUse == null ? "–" : fmt(r.monthUse) + u}</td></tr></tfoot></table>`;
+}
+
+function render(){
+  const all = db.items.map(it => [it, calc(it)]).sort((a,b) => a[0].name.localeCompare(b[0].name, "ko"));
+  const low = all.filter(([,r]) => r.months != null && r.months < 0.5).length;
+  const ym = today().slice(0,7), inThis = db.logs.filter(l => l.kind === "in" && l.date.startsWith(ym)).length;
+  $("stars").innerHTML = [["물품",db.items.length,"#c9b6a6"],["이번 달<br>입고",inThis + "건","var(--in)"],["곧 부족",low,"var(--low)"]]
+    .map(([t,n,c]) => `<div class="star" style="background:${c}"><b>${n}</b>${t}</div>`).join("");
+
+  $("list").innerHTML = all.length ? all.map(([it, r], i) => {
+    const u = esc(it.unit || "개");
+    const chips = [];
+    if (r.monthIn != null && r.ins.length) chips.push(`<span class="chip in">월 입고 ${fmt(r.monthIn)}${u}</span>`);
+    if (r.monthUse != null) chips.push(`<span class="chip use">월 소비 ${fmt(r.monthUse)}${u}</span>`);
+    else chips.push(`<span class="chip wait">${r.counts.length ? "재고 확인 한 번 더 하면 소비량이 나옵니다" : "재고 확인을 해 주세요"}</span>`);
+    if (r.months != null) chips.push(`<span class="chip ${r.months < 0.5 ? "low" : ""}">${r.months < 0.5 ? "곧 부족 · " : ""}약 ${fmt(r.months)}개월분</span>`);
+    return `<div class="row" data-id="${it.id}" role="button" tabindex="0" aria-label="${esc(it.name)} 자세히">
+      <div class="num" style="background:var(${PASTEL[i % 8]})">${pad(i+1)}</div>
+      <div class="name">${esc(it.name)}<small>${u}</small></div>
+      <div class="now">${r.now == null ? `<small>재고 –</small>` : `${fmt(r.now)}<small>${u}</small>`}</div>
+      <div class="meta">${chips.join("")}</div></div>`;
+  }).join("") : `<div class="empty">아직 물품이 없습니다.<br>아래 ‘＋ 입고 기록’이나 ‘재고 확인’으로 첫 물품을 등록하세요.</div>`;
+
+  const sel = $("monItem"), keep = sel.value;
+  sel.innerHTML = all.map(([it]) => `<option value="${it.id}">${esc(it.name)}</option>`).join("");
+  sel.hidden = !all.length;
+  if (all.some(([it]) => it.id === keep)) sel.value = keep;
+  const cur = itemById(sel.value);
+  $("month").innerHTML = cur ? monthTable(cur, calc(cur), 6) + `<div class="hint">소비는 재고를 확인한 날 사이에 쓴 양을 날짜별로 고르게 나눠 계산합니다. 재고를 한 달에 한두 번 세어 주시면 정확해집니다.</div>`
+    : `<div class="empty">물품을 등록하면 월별로 정리해 드립니다.</div>`;
+  if (openItem) renderDetail();
+}
+
+function renderDetail(){
+  const it = itemById(openItem); if (!it) { closeAll(); return; }
+  const r = calc(it), u = esc(it.unit || "개");
+  $("dT").textContent = it.name;
+  $("dStat").innerHTML = `<div><b>${r.now == null ? "–" : fmt(r.now)}</b>현재 재고</div><div><b>${r.monthIn == null || !r.ins.length ? "–" : fmt(r.monthIn)}</b>월 평균 입고</div><div><b>${r.monthUse == null ? "–" : fmt(r.monthUse)}</b>월 평균 소비</div>`;
+  const notes = [];
+  if (r.lastCount) notes.push(`${md(r.lastCount.date)}에 센 재고 ${fmt(r.lastCount.qty)}${u}` + (r.after ? ` + 이후 입고 ${fmt(r.after)}${u}` : ""));
+  if (r.months != null) notes.push(`지금 재고로 약 ${fmt(r.months)}개월(${Math.round(r.months * MONTH_DAYS)}일) 쓸 수 있습니다`);
+  if (r.monthUse == null) notes.push("재고 확인을 두 번 이상 하면 월 평균 소비가 계산됩니다");
+  $("dNote").innerHTML = notes.map(esc).join("<br>");
+  $("dMonth").innerHTML = monthTable(it, r);
+  $("dLogs").innerHTML = r.logs.length ? [...r.logs].reverse().map(l => `<div class="log" data-log="${l.id}" role="button" tabindex="0">
+      <span class="d">${l.date.replace(/-/g,".")}</span><span class="k ${l.kind}">${l.kind === "in" ? "입고" : "재고 확인"}</span>
+      ${l.memo ? `<span class="m">${esc(l.memo)}</span>` : ""}<span class="q">${l.kind === "in" ? "+" : ""}${fmt(l.qty)}${u}</span></div>`).join("")
+    : `<div class="empty">기록이 없습니다.</div>`;
+}
+
+/* 기록 창 */
+function setKind(k){
+  kind = k;
+  [...$("seg").children].forEach(b => b.classList.toggle("on", b.dataset.k === k));
+  $("formT").textContent = editLog ? "기록 수정" : (k === "in" ? "입고 기록" : "재고 확인");
+  $("dateL").textContent = k === "in" ? "입고일" : "확인한 날";
+  $("qtyL").textContent = k === "in" ? "입고 개수" : "지금 남은 개수";
+  $("kindHint").textContent = k === "in" ? "주문한 물품이 들어온 날과 개수를 적어 주세요."
+    : "창고에 실제로 남아 있는 개수를 세어 적어 주세요. 이 기록 사이의 차이로 쓴 양을 계산합니다.";
+}
+function openForm(k, itemId, log){
+  editLog = log ? log.id : null;
+  const items = [...db.items].sort((a,b) => a.name.localeCompare(b.name, "ko"));
+  $("f-item").innerHTML = items.map(x => `<option value="${x.id}">${esc(x.name)} (${esc(x.unit || "개")})</option>`).join("") + `<option value="__new">＋ 새 물품 등록</option>`;
+  $("f-item").value = log ? log.item : (itemId || (items[0] ? items[0].id : "__new"));
+  $("f-item").disabled = !!log;
+  $("f-name").value = ""; $("f-unit").value = "";
+  $("f-date").value = log ? log.date : today();
+  $("f-qty").value = log ? log.qty : "";
+  $("f-memo").value = log ? (log.memo || "") : "";
+  $("delLog").hidden = !log; $("msg").textContent = "";
+  setKind(log ? log.kind : k); toggleNew();
+  $("veil").hidden = false;
+}
+function toggleNew(){ $("newBox").hidden = $("f-item").value !== "__new"; }
+$("f-item").addEventListener("change", toggleNew);
+$("seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setKind(b.dataset.k); });
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  let id = $("f-item").value;
+  const qty = parseFloat($("f-qty").value.replace(/,/g,"")), date = $("f-date").value;
+  if (id === "__new") {
+    const name = $("f-name").value.trim();
+    if (!name) { $("msg").textContent = "새 물품 이름을 적어 주세요."; return; }
+    if (db.items.some(x => x.name === name)) { $("msg").textContent = "같은 이름의 물품이 이미 있습니다. 목록에서 골라 주세요."; return; }
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("msg").textContent = "날짜를 골라 주세요."; return; }
+  if (!(qty >= 0) || (kind === "in" && qty === 0)) { $("msg").textContent = kind === "in" ? "입고 개수를 숫자로 적어 주세요." : "남은 개수를 숫자로 적어 주세요. 다 떨어졌으면 0입니다."; return; }
+  if (id === "__new") { const it = {id: uid(), name: $("f-name").value.trim(), unit: $("f-unit").value.trim() || "개"}; db.items.push(it); id = it.id; }
+  const memo = $("f-memo").value.trim();
+  if (editLog) Object.assign(db.logs.find(l => l.id === editLog), {kind, date, qty, memo});
+  else db.logs.push({id: uid(), item: id, kind, date, qty, memo});
+  save(); $("veil").hidden = true;
+  const it = itemById(id);
+  toast(editLog ? "수정되었습니다" : `${it.name} · ${kind === "in" ? "입고 " + fmt(qty) : "재고 " + fmt(qty)}${it.unit}`);
+  editLog = null; render();
+});
+$("delLog").onclick = () => {
+  if (!editLog || !confirm("이 기록을 삭제할까요?")) return;
+  db.logs = db.logs.filter(l => l.id !== editLog); editLog = null; save(); $("veil").hidden = true; render(); toast("기록이 삭제되었습니다");
+};
+
+/* 상세 창 */
+function openDetail(id){ openItem = id; renderDetail(); $("detail").hidden = false; }
+$("list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) openDetail(r.dataset.id); });
+$("list").addEventListener("keydown", e => { const r = e.target.closest(".row"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDetail(r.dataset.id); } });
+$("dLogs").addEventListener("click", e => { const l = e.target.closest("[data-log]"); if (l) openForm(null, null, db.logs.find(x => x.id === l.dataset.log)); });
+$("dIn").onclick = () => openForm("in", openItem);
+$("dCnt").onclick = () => openForm("count", openItem);
+$("renItem").onclick = () => {
+  const it = itemById(openItem); if (!it) return;
+  const name = prompt("물품 이름", it.name); if (name === null || !name.trim()) return;
+  if (db.items.some(x => x.name === name.trim() && x.id !== it.id)) { toast("같은 이름의 물품이 이미 있습니다"); return; }
+  const unit = prompt("단위 (개 · 박스 · 팩 …)", it.unit || "개"); if (unit === null) return;
+  it.name = name.trim(); it.unit = unit.trim() || "개"; save(); render(); toast("수정되었습니다");
+};
+$("delItem").onclick = () => {
+  const it = itemById(openItem); if (!it) return;
+  if (!confirm(`${it.name}을(를) 삭제할까요?\n이 물품의 입고·재고 기록도 모두 삭제됩니다.`)) return;
+  db.items = db.items.filter(x => x.id !== it.id); db.logs = db.logs.filter(l => l.item !== it.id);
+  save(); closeAll(); render(); toast("삭제되었습니다");
+};
+
+/* 창 닫기: 기록 창이 위에 있으면 그것부터 */
+function closeTop(){ if (!$("veil").hidden) { $("veil").hidden = true; editLog = null; } else closeAll(); }
+function closeAll(){ $("veil").hidden = true; $("detail").hidden = true; openItem = null; editLog = null; }
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = closeTop);
+["veil","detail"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) closeTop(); }));
+addEventListener("keydown", e => { if (e.key === "Escape") closeTop(); });
+
+$("inBtn").onclick = () => openForm("in");
+$("cntBtn").onclick = () => openForm("count");
+$("monItem").addEventListener("change", render);
+addEventListener("pageshow", () => { db = load(); render(); });
+render();
+</script>
+</body></html>
