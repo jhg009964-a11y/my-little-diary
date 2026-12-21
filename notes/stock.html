@@ -103,6 +103,10 @@ button,input,select{font:inherit;color:inherit}
 .form label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
 .form input,.form select{width:100%;border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-size:16px;background:#fff}
 .form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qrow{display:flex;gap:4px}
+.qrow input{flex:1;min-width:0}
+.form .qrow select{width:auto;padding:9px 4px;font-size:14px}
+.conv{font-size:11.5px;color:var(--brown);min-height:15px;margin-top:3px}
 .msg{font-size:12px;color:#b55d3b;min-height:16px;margin-top:8px}
 .btns{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
 .btns .sp{flex:1}
@@ -168,13 +172,17 @@ h3.sub{font-size:14px;color:var(--brown);margin:14px 0 6px;letter-spacing:.06em}
     <h2 id="formT">입고 기록</h2>
     <label for="f-item">물품</label><select id="f-item"></select>
     <div id="newBox" hidden>
+      <label for="f-name">새 물품 이름</label><input id="f-name" maxlength="30" placeholder="예: 기저귀(대)">
       <div class="two">
-        <div><label for="f-name">새 물품 이름</label><input id="f-name" maxlength="30" placeholder="예: 기저귀(대)"></div>
-        <div><label for="f-unit">단위</label><input id="f-unit" maxlength="6" placeholder="개 · 박스 · 팩"></div>
+        <div><label for="f-unit">낱개 단위</label><input id="f-unit" maxlength="4" placeholder="개" value="개"></div>
+        <div><label for="f-pack">묶음 이름 (선택)</label><input id="f-pack" maxlength="4" placeholder="팩 · 박스"></div>
       </div>
+      <label for="f-per">한 묶음에 든 개수 (선택)</label><input id="f-per" inputmode="numeric" placeholder="예: 30 (1팩 = 30개)">
     </div>
     <div class="two">
-      <div><label for="f-qty" id="qtyL">수량</label><input id="f-qty" inputmode="decimal" placeholder="0"></div>
+      <div><label for="f-qty" id="qtyL">수량</label>
+        <div class="qrow"><input id="f-qty" inputmode="decimal" placeholder="0"><select id="f-by" aria-label="수량 단위"></select></div>
+        <div class="conv" id="conv"></div></div>
       <div><label for="f-date" id="dateL">입고일</label><input id="f-date" type="date"></div>
     </div>
     <div class="hint" id="kindHint"></div>
@@ -227,11 +235,27 @@ function renderTabs(){
   document.querySelectorAll(".sheet [data-p]").forEach(p => p.hidden = p.dataset.p !== tab);
 }
 function setTab(t){ tab = t; sessionStorage.setItem(KEY + ":tab", t); renderTabs(); }
-function load(){ try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.items)) return v; } catch(e){} return {items:[], logs:[]}; }
+function load(){ try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.items)) return migrate(v); } catch(e){} return {items:[], logs:[]}; }
+/* 예전 기록 고치기: 단위 칸에 숫자(예: "30")만 적은 물품은 "1묶음 = 30개"로 보고, 그 기록의 수량을 낱개로 바꿈 */
+function migrate(v){
+  let changed = false;
+  v.items.forEach(it => {
+    if (/^\d+$/.test(String(it.unit || "").trim()) && !it.per) {
+      const n = +it.unit; it.per = n; it.pack = "묶음"; it.unit = "개"; changed = true;
+      v.logs.forEach(l => { if (l.item === it.id && !l.by) { l.n = l.qty; l.by = "pack"; l.qty = l.qty * n; } });
+    }
+  });
+  if (changed) localStorage.setItem(KEY, JSON.stringify(v));
+  return v;
+}
 function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
 function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1800); }
 const itemById = id => db.items.find(x => x.id === id);
 const unitOf = it => (it && it.unit) || "개";
+const perOf = it => (it && it.per > 1) ? it.per : 1;           // 한 묶음에 든 낱개 수
+const packOf = it => (it && it.pack) || "묶음";
+const unitLabel = it => perOf(it) > 1 ? `${packOf(it)}(${perOf(it)}${unitOf(it)})` : unitOf(it);   // 예: 팩(30개)
+const packNote = (l, it) => l.by === "pack" ? `${fmt(l.n)}${packOf(it)}` : "";                       // 예: 1팩
 const sortedItems = () => [...db.items].sort((a,b) => a.name.localeCompare(b.name, "ko"));
 
 /* 계산
@@ -311,10 +335,12 @@ function renderDay(){
   $("dayT").textContent = sel ? `${+sel.slice(5,7)}월 ${+sel.slice(8)}일 입고` : `${ymLabel(view)} 입고 전체`;
   $("monthAll").hidden = !sel;
   const body = rows.map((l, i) => { const it = itemById(l.item);
-    return `<tr data-log="${l.id}"><td class="rowno">${i + 1}</td><td>${esc(it ? it.name : "?")}</td><td class="n">${fmt(l.qty)} ${esc(unitOf(it))}</td><td>${dotted(l.date).slice(2)}</td></tr>`; }).join("");
-  $("dayTable").innerHTML = `<table class="xl"><colgroup><col style="width:30px"><col><col style="width:26%"><col style="width:28%"></colgroup>
-    <thead><tr><th class="rowno"></th><th>물품</th><th>수량</th><th>입고일</th></tr></thead>
-    <tbody>${body}<tr class="addrow" data-add="1"><td colspan="4">＋ ${sel ? "이 날 입고 추가" : "입고 추가"}</td></tr></tbody></table>` +
+    const pn = packNote(l, it);
+    return `<tr data-log="${l.id}"><td class="rowno">${i + 1}</td><td>${esc(it ? it.name : "?")}</td><td>${perOf(it) > 1 ? `${esc(packOf(it))}<small>${perOf(it)}${esc(unitOf(it))}입</small>` : esc(unitOf(it))}</td>
+      <td class="n">${fmt(l.qty)}${esc(unitOf(it))}${pn ? `<small>${esc(pn)}</small>` : ""}</td><td>${dotted(l.date).slice(2)}</td></tr>`; }).join("");
+  $("dayTable").innerHTML = `<table class="xl"><colgroup><col style="width:26px"><col><col style="width:23%"><col style="width:20%"><col style="width:23%"></colgroup>
+    <thead><tr><th class="rowno"></th><th>물품</th><th>단위</th><th>수량</th><th>입고일</th></tr></thead>
+    <tbody>${body}<tr class="addrow" data-add="1"><td colspan="5">＋ ${sel ? "이 날 입고 추가" : "입고 추가"}</td></tr></tbody></table>` +
     (rows.length ? "" : `<div class="hint">${sel ? "이 날은 입고 기록이 없습니다." : "이 달은 입고 기록이 없습니다."} 줄을 누르면 수정할 수 있습니다.</div>`);
 }
 $("dayTable").addEventListener("click", e => {
@@ -335,7 +361,7 @@ function renderLeft(all){
     if (r.months != null) chips.push(`<span class="chip ${r.months < 0.5 ? "low" : ""}">${r.months < 0.5 ? "곧 부족 · " : ""}약 ${fmt(r.months)}개월분</span>`);
     return `<div class="row" data-id="${it.id}" role="button" tabindex="0" aria-label="${esc(it.name)} 자세히">
       <div class="num" style="background:var(${PASTEL[i % 8]})">${pad(i+1)}</div>
-      <div class="name">${esc(it.name)}<small>${u}</small></div>
+      <div class="name">${esc(it.name)}<small>${esc(unitLabel(it))}</small></div>
       <div class="now">${r.now == null ? `<small>남은 재고 –</small>` : `${fmt(r.now)}<small>${u} 남음</small>`}</div>
       <div class="meta">${chips.join("")}</div></div>`;
   }).join("") : `<div class="empty">아직 물품이 없습니다.<br>‘＋ 입고 기록’이나 ‘＋ 추가’에서 새 물품을 등록하세요.</div>`;
@@ -381,7 +407,7 @@ function render(){
 function renderDetail(){
   const it = itemById(openItem); if (!it) { closeAll(); return; }
   const r = calc(it), u = esc(unitOf(it));
-  $("dT").textContent = it.name;
+  $("dT").textContent = `${it.name} · ${unitLabel(it)}`;
   $("dStat").innerHTML = `<div><b>${r.now == null ? "–" : fmt(r.now)}</b>남은 재고</div><div><b>${r.monthIn == null ? "–" : fmt(r.monthIn)}</b>월 평균 입고</div><div><b>${r.monthUse == null ? "–" : fmt(r.monthUse)}</b>월 평균 사용</div>`;
   const notes = [];
   if (r.lastCount) notes.push(`${md(r.lastCount.date)}에 적은 재고 ${fmt(r.lastCount.qty)}${unitOf(it)}` + (r.after ? ` + 이후 입고 ${fmt(r.after)}${unitOf(it)}` : ""));
@@ -395,7 +421,7 @@ function renderDetail(){
     `</tbody><tfoot><tr><td>월 평균</td><td class="n">${r.monthIn == null ? "–" : fmt(r.monthIn)}</td><td class="n">${r.monthUse == null ? "–" : fmt(r.monthUse)}</td><td class="n">${u}</td></tr></tfoot></table>`
     : `<div class="empty">아직 기록이 없습니다.</div>`;
   $("dLogs").innerHTML = r.logs.length ? `<table class="xl"><colgroup><col style="width:30%"><col><col style="width:28%"></colgroup><thead><tr><th>날짜</th><th>구분</th><th>수량</th></tr></thead><tbody>` +
-    [...r.logs].reverse().map(l => `<tr data-log="${l.id}"><td>${dotted(l.date).slice(2)}</td><td><span class="k ${l.kind}">${l.kind === "in" ? "입고" : "남은 재고"}</span></td><td class="n">${l.kind === "in" ? "+" : ""}${fmt(l.qty)} ${u}</td></tr>`).join("") +
+    [...r.logs].reverse().map(l => `<tr data-log="${l.id}"><td>${dotted(l.date).slice(2)}</td><td><span class="k ${l.kind}">${l.kind === "in" ? "입고" : "남은 재고"}</span></td><td class="n">${l.kind === "in" ? "+" : ""}${fmt(l.qty)}${u}${packNote(l, it) ? `<small>${esc(packNote(l, it))}</small>` : ""}</td></tr>`).join("") +
     `</tbody></table>` : `<div class="empty">기록이 없습니다.</div>`;
 }
 function openDetail(id){ openItem = id; renderDetail(); $("detail").hidden = false; }
@@ -408,8 +434,14 @@ $("renItem").onclick = () => {
   const it = itemById(openItem); if (!it) return;
   const name = prompt("물품 이름", it.name); if (name === null || !name.trim()) return;
   if (db.items.some(x => x.name === name.trim() && x.id !== it.id)) { toast("같은 이름의 물품이 이미 있습니다"); return; }
-  const unit = prompt("단위 (개 · 박스 · 팩 …)", unitOf(it)); if (unit === null) return;
-  it.name = name.trim(); it.unit = unit.trim() || "개"; save(); render(); toast("수정되었습니다");
+  const unit = prompt("낱개 단위 (개 · 매 · 장 …)", unitOf(it)); if (unit === null) return;
+  const perS = prompt("한 묶음에 든 개수 (묶음이 없으면 비워 두세요)", perOf(it) > 1 ? String(perOf(it)) : ""); if (perS === null) return;
+  const per = parseInt(perS, 10);
+  let pack = packOf(it);
+  if (per > 1) { const p = prompt("묶음 이름 (팩 · 박스 …)", it.pack || "팩"); if (p === null) return; pack = p.trim() || "묶음"; }
+  it.name = name.trim(); it.unit = unit.trim() || "개";
+  if (per > 1) { it.per = per; it.pack = pack; } else { delete it.per; delete it.pack; }
+  save(); render(); toast("수정되었습니다 · 이미 적은 수량은 그대로입니다");
 };
 $("delItem").onclick = () => {
   const it = itemById(openItem); if (!it) return;
@@ -430,18 +462,38 @@ function setKind(k){
 function openForm(k, itemId, log){
   editLog = log ? log.id : null;
   const items = sortedItems();
-  $("f-item").innerHTML = items.map(x => `<option value="${x.id}">${esc(x.name)} (${esc(unitOf(x))})</option>`).join("") + `<option value="__new">＋ 새 물품 등록</option>`;
+  $("f-item").innerHTML = items.map(x => `<option value="${x.id}">${esc(x.name)} · ${esc(unitLabel(x))}</option>`).join("") + `<option value="__new">＋ 새 물품 등록</option>`;
   $("f-item").value = log ? log.item : (itemId || (items[0] ? items[0].id : "__new"));
   $("f-item").disabled = !!log;
-  $("f-name").value = ""; $("f-unit").value = "";
+  $("f-name").value = ""; $("f-unit").value = "개"; $("f-pack").value = ""; $("f-per").value = "";
   $("f-date").value = log ? log.date : (sel || (today().startsWith(view) ? today() : `${view}-01`));
-  $("f-qty").value = log ? log.qty : "";
+  $("f-qty").value = log ? (log.by === "pack" ? log.n : log.qty) : "";
   $("delLog").hidden = !log; $("msg").textContent = "";
   setKind(log ? log.kind : k); toggleNew();
+  paintBy(log ? (log.by === "pack" ? "pack" : "one") : (kind === "in" ? "pack" : "one"));
   $("veil").hidden = false;
 }
 function toggleNew(){ $("newBox").hidden = $("f-item").value !== "__new"; }
-$("f-item").addEventListener("change", toggleNew);
+/* 지금 고른 물품(또는 새로 적는 물품)의 단위 정보 */
+function formItem(){
+  if ($("f-item").value !== "__new") { const it = itemById($("f-item").value); return {unit: unitOf(it), pack: packOf(it), per: perOf(it)}; }
+  const per = parseInt($("f-per").value, 10);
+  return {unit: $("f-unit").value.trim() || "개", pack: $("f-pack").value.trim() || "묶음", per: per > 1 ? per : 1};
+}
+/* 수량 옆 선택: 낱개(개) 또는 묶음(팩). 묶음이 있으면 입고는 묶음으로 먼저 보여 줌 */
+function paintBy(prefer){
+  const f = formItem();
+  $("f-by").innerHTML = `<option value="one">${esc(f.unit)}</option>` + (f.per > 1 ? `<option value="pack">${esc(f.pack)}</option>` : "");
+  $("f-by").value = prefer === "pack" && f.per > 1 ? "pack" : "one";
+  updConv();
+}
+function updConv(){
+  const f = formItem(), q = parseFloat($("f-qty").value.replace(/,/g,""));
+  $("conv").textContent = $("f-by").value === "pack" && q > 0 ? `= ${fmt(q * f.per)}${f.unit}` : "";
+}
+$("f-item").addEventListener("change", () => { toggleNew(); paintBy(kind === "in" ? "pack" : "one"); });
+["f-per","f-pack","f-unit"].forEach(id => $(id).addEventListener("input", () => paintBy(kind === "in" ? "pack" : $("f-by").value)));
+["f-qty","f-by"].forEach(id => $(id).addEventListener(id === "f-by" ? "change" : "input", updConv));
 $("form").addEventListener("submit", e => {
   e.preventDefault();
   let id = $("f-item").value;
@@ -453,14 +505,21 @@ $("form").addEventListener("submit", e => {
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("msg").textContent = "날짜를 골라 주세요."; return; }
   if (!(qty >= 0) || (kind === "in" && qty === 0)) { $("msg").textContent = kind === "in" ? "수량을 숫자로 적어 주세요." : "남은 개수를 숫자로 적어 주세요. 다 떨어졌으면 0입니다."; return; }
-  if (id === "__new") { const it = {id: uid(), name: $("f-name").value.trim(), unit: $("f-unit").value.trim() || "개"}; db.items.push(it); id = it.id; }
+  const f = formItem(), byPack = $("f-by").value === "pack" && f.per > 1;
+  if (id === "__new") {
+    const it = {id: uid(), name: $("f-name").value.trim(), unit: f.unit};
+    if (f.per > 1) { it.per = f.per; it.pack = f.pack; }
+    db.items.push(it); id = it.id;
+  }
+  // 수량은 언제나 낱개로 저장하고, 묶음으로 적었으면 몇 묶음이었는지도 남김
+  const rec = byPack ? {date, qty: qty * f.per, by: "pack", n: qty} : {date, qty};
   const was = editLog;
-  if (was) Object.assign(db.logs.find(l => l.id === was), {date, qty});
-  else db.logs.push({id: uid(), item: id, kind, date, qty});
+  if (was) { const l = db.logs.find(x => x.id === was); delete l.by; delete l.n; Object.assign(l, rec); }
+  else db.logs.push({id: uid(), item: id, kind, ...rec});
   save(); $("veil").hidden = true; editLog = null;
   if (!was) { view = date.slice(0,7); sel = date; setTab(kind === "in" ? "day" : "left"); }   // 새로 적은 날과 그 탭으로 옮겨 바로 보이게
   const it = itemById(id);
-  toast(was ? "수정되었습니다" : `${it.name} · ${kind === "in" ? "입고 " : "남은 재고 "}${fmt(qty)}${unitOf(it)}`);
+  toast(was ? "수정되었습니다" : `${it.name} · ${kind === "in" ? "입고 " : "남은 재고 "}${fmt(rec.qty)}${unitOf(it)}${byPack ? ` (${fmt(qty)}${f.pack})` : ""}`);
   render();
 });
 $("delLog").onclick = () => {
