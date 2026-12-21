@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
+<script>/* 새 버전 확인 */(function(){var V="20261221125419";
+fetch("../version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
+t=(t||"").trim(); if(!t||t===V) return; var u=new URL(location.href); if(u.searchParams.get("v")===t) return;
+u.searchParams.set("v",t); location.replace(u.toString());}).catch(function(){});})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>카드키 관리</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -274,11 +278,12 @@ $("form").addEventListener("submit", e => {
   const no = pad(+raw);
   const dup = staff.find(x => +x.no === +no && x.id !== editId);
   const me = staff.find(x => x.id === editId);
-  // 이미 다른 선생님이 쓰는 번호를 고르면: 수정 중이면 두 분의 카드키 번호를 서로 맞바꿈
+  // 이미 다른 선생님이 쓰는 번호를 고르면: 그 번호가 미배정일 때만, 수정 중인 선생님과 번호를 서로 맞바꿈
   let swapped = null;
   if (dup) {
-    if (!me) { $("msg").textContent = `${no}번은 ${dup.name} 선생님 카드키입니다. 다른 번호를 고르거나, ${dup.name} 선생님 정보에서 번호를 바꿔 주세요.`; return; }
-    if (!confirm(`${no}번은 ${dup.name} 선생님(${dup.st}) 카드키입니다.\n서로 바꿀까요?\n\n${me.name} 선생님: ${me.no}번 → ${no}번\n${dup.name} 선생님: ${no}번 → ${me.no}번`)) return;
+    if (dup.st !== "미배정") { $("msg").textContent = `${no}번은 ${dup.name} 선생님에게 ${dup.st === "배정 완료" ? "배정되어" : dup.st + " 상태로 등록되어"} 있습니다. 미배정 번호와만 바꿀 수 있습니다.`; return; }
+    if (!me) { $("msg").textContent = `${no}번은 ${dup.name} 선생님(미배정) 카드키입니다. 새로 등록할 때는 바꿀 수 없으니 다른 번호를 골라 주세요.`; return; }
+    if (!confirm(`${no}번은 ${dup.name} 선생님(미배정) 카드키입니다.\n서로 바꿀까요?\n\n${me.name} 선생님: ${me.no}번 → ${no}번\n${dup.name} 선생님: ${no}번 → ${me.no}번`)) return;
     dup.no = me.no; swapped = dup;
   }
   const st = $("f-st").value, date = $("f-date").value || (st === "배정 완료" ? today() : "");

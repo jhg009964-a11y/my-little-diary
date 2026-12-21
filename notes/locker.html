@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
+<script>/* 새 버전 확인 */(function(){var V="20261221125419";
+fetch("../version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
+t=(t||"").trim(); if(!t||t===V) return; var u=new URL(location.href); if(u.searchParams.get("v")===t) return;
+u.searchParams.set("v",t); location.replace(u.toString());}).catch(function(){});})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>사물함 배정</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -275,11 +279,12 @@ $("form").addEventListener("submit", e => {
   if (raw) {
     if (!/^\d{1,4}$/.test(raw)) { $("msg").textContent = "사물함 번호는 숫자로 입력하세요."; return; }
     no = pad(+raw);
-    // 이미 다른 선생님이 쓰는 번호를 고르면 두 분의 사물함 번호를 서로 맞바꿈 (내 번호가 없었으면 상대는 미배정이 됨)
+    // 이미 다른 선생님이 쓰는 번호를 고르면: 그 번호가 미배정일 때만 두 분의 사물함 번호를 서로 맞바꿈 (내 번호가 없었으면 상대는 번호 없이 미배정)
     const dup = staff.find(x => x.no && +x.no === +no && x.id !== s.id);
+    if (dup && dup.st !== "미배정") { $("msg").textContent = `${no}번은 ${dup.name} 선생님에게 ${dup.st === "배정 완료" ? "배정되어" : dup.st + " 상태로 등록되어"} 있습니다. 미배정 번호와만 바꿀 수 있습니다.`; return; }
     if (dup) {
       const to = s.no ? `${s.no}번` : "번호 없음(미배정)";
-      if (!confirm(`${no}번은 ${dup.name} 선생님(${dup.st}) 사물함입니다.\n서로 바꿀까요?\n\n${s.name} 선생님: ${s.no ? s.no + "번" : "번호 없음"} → ${no}번\n${dup.name} 선생님: ${no}번 → ${to}`)) return;
+      if (!confirm(`${no}번은 ${dup.name} 선생님(미배정) 사물함입니다.\n서로 바꿀까요?\n\n${s.name} 선생님: ${s.no ? s.no + "번" : "번호 없음"} → ${no}번\n${dup.name} 선생님: ${no}번 → ${to}`)) return;
       dup.no = s.no || ""; if (!dup.no) dup.st = "미배정"; swapped = dup;
     }
   } else if (st !== "미배정") { $("msg").textContent = "사물함 번호를 입력하세요."; return; }
