@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<script>/* 새 버전 확인 */(function(){var V="20261221130338";
+<script>/* 새 버전 확인 */(function(){var V="20261222123953";
 fetch("../version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
 t=(t||"").trim(); if(!t||t===V) return; var u=new URL(location.href); if(u.searchParams.get("v")===t) return;
 u.searchParams.set("v",t); location.replace(u.toString());}).catch(function(){});})();</script>
@@ -69,7 +69,7 @@ button,input,select{font:inherit;color:inherit}
 .sheet{border:1px solid var(--brown);border-radius:0 0 10px 10px;background:rgba(255,255,255,.9);padding:12px;margin-bottom:16px;min-height:220px}
 /* 엑셀 같은 표 */
 .xl{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;table-layout:fixed}
-.xl th,.xl td{border:1px solid var(--line);padding:7px 6px;text-align:center}
+.xl th,.xl td{border:1px solid var(--line);padding:7px 6px;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 .xl th{background:#f5efe8;color:var(--brown);font-size:12.5px;font-weight:700;border-color:#cdb9a5}
 .xl td:first-child,.xl th:first-child{text-align:left}
 .xl td.n{text-align:right;font-variant-numeric:tabular-nums}
@@ -104,15 +104,15 @@ button,input,select{font:inherit;color:inherit}
 .add{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);background:var(--brown);color:#fff;border:0;border-radius:22px;padding:11px 24px;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(90,69,53,.25);white-space:nowrap;z-index:5}
 /* 창 */
 .veil{position:fixed;inset:0;background:rgba(60,45,35,.35);display:flex;align-items:flex-end;justify-content:center;z-index:10}
-#veil{z-index:12} /* 기록 창은 상세 창 위에 */
+#veil,#spec{z-index:12} /* 기록 창은 상세 창 위에 */
 .form{background:var(--paper);width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:14px 14px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px);border-top:3px solid var(--brown)}
 .form h2{margin:0 0 12px;font-size:17px;letter-spacing:.08em}
 .form label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
 .form input,.form select{width:100%;border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-size:16px;background:#fff}
 .form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.qrow{display:flex;gap:4px}
-.qrow input{flex:1;min-width:0}
-.form .qrow select{width:auto;padding:9px 4px;font-size:14px}
+.suf{position:relative}
+.suf input{padding-right:46px}
+.suf span{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--sub);pointer-events:none}
 .conv{font-size:11.5px;color:var(--brown);min-height:15px;margin-top:3px}
 .msg{font-size:12px;color:#b55d3b;min-height:16px;margin-top:8px}
 .btns{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
@@ -158,7 +158,7 @@ h3.sub{font-size:14px;color:var(--brown);margin:14px 0 6px;letter-spacing:.06em}
     <!-- 남은 재고 -->
     <section data-p="left" aria-labelledby="leftT">
       <div class="bh"><h2 id="leftT">남은 재고</h2><button type="button" class="mini dark" id="leftAdd">＋ 추가</button>
-        <small>창고에 남은 개수를 세어 ‘＋ 추가’로 적어 주세요. 물품을 누르면 기록을 볼 수 있습니다.</small></div>
+        <small>창고에 남은 박스와 팩을 세어 ‘＋ 추가’로 적어 주세요. 물품을 누르면 기록을 볼 수 있습니다.</small></div>
       <div id="list"></div>
     </section>
     <!-- 월별 정리 -->
@@ -179,17 +179,19 @@ h3.sub{font-size:14px;color:var(--brown);margin:14px 0 6px;letter-spacing:.06em}
     <h2 id="formT">입고 기록</h2>
     <label for="f-item">물품</label><select id="f-item"></select>
     <div id="newBox" hidden>
+      <div id="nameBox"><label for="f-name">새 물품 이름</label><input id="f-name" maxlength="30" placeholder="예: 기저귀(대)"></div>
       <div class="two">
-        <div><label for="f-name">새 물품 이름</label><input id="f-name" maxlength="30" placeholder="예: 기저귀(대)"></div>
-        <div><label for="f-per">단위 (몇 개씩)</label><input id="f-per" inputmode="numeric" placeholder="예: 30 · 낱개면 1"></div>
+        <div><label for="f-ppb">1박스에 든 팩</label><div class="suf"><input id="f-ppb" inputmode="numeric" maxlength="4" placeholder="예: 6"><span>팩</span></div></div>
+        <div><label for="f-ppp">1팩에 든 개수</label><div class="suf"><input id="f-ppp" inputmode="numeric" maxlength="4" placeholder="예: 30"><span>개</span></div></div>
       </div>
+      <div class="hint" id="oldHint" hidden></div>
     </div>
     <div class="two">
-      <div><label for="f-qty" id="qtyL">수량</label>
-        <div class="qrow"><input id="f-qty" inputmode="decimal" placeholder="0"><select id="f-by" aria-label="수량 단위"></select></div>
-        <div class="conv" id="conv"></div></div>
-      <div><label for="f-date" id="dateL">입고일</label><input id="f-date" type="date"></div>
+      <div><label for="f-box" id="boxL">박스</label><div class="suf"><input id="f-box" inputmode="numeric" maxlength="5" placeholder="예: 2"><span>박스</span></div></div>
+      <div><label for="f-pack" id="packL">팩</label><div class="suf"><input id="f-pack" inputmode="numeric" maxlength="5" placeholder="없으면 0"><span>팩</span></div></div>
     </div>
+    <div class="conv" id="conv"></div>
+    <label for="f-date" id="dateL">입고일</label><input id="f-date" type="date">
     <div class="hint" id="kindHint"></div>
     <div class="msg" id="msg"></div>
     <div class="btns"><button type="button" class="b del" id="delLog">삭제</button><span class="sp"></span>
@@ -207,10 +209,25 @@ h3.sub{font-size:14px;color:var(--brown);margin:14px 0 6px;letter-spacing:.06em}
     <div id="dMonth"></div>
     <h3 class="sub">기록</h3>
     <div id="dLogs"></div>
-    <div class="btns"><button type="button" class="b del" id="delItem">물품 삭제</button><button type="button" class="b del" id="renItem" style="color:var(--brown)">이름 · 단위 수정</button><span class="sp"></span>
+    <div class="btns"><button type="button" class="b del" id="delItem">물품 삭제</button><button type="button" class="b del" id="renItem" style="color:var(--brown)">이름 · 구성 수정</button><span class="sp"></span>
       <button type="button" class="b" data-close>닫기</button></div>
     <div class="btns"><span class="sp"></span><button type="button" class="b" id="dCnt">＋ 남은 재고</button><button type="button" class="b dark" id="dIn">＋ 입고</button></div>
   </div>
+</div>
+
+<!-- 물품 이름 · 박스 구성 수정 창 -->
+<div class="veil" id="spec" hidden>
+  <form class="form" id="specForm">
+    <h2>이름 · 구성 수정</h2>
+    <label for="s-name">물품 이름</label><input id="s-name" maxlength="30">
+    <div class="two">
+      <div><label for="s-ppb">1박스에 든 팩</label><div class="suf"><input id="s-ppb" inputmode="numeric" maxlength="4" placeholder="예: 6"><span>팩</span></div></div>
+      <div><label for="s-ppp">1팩에 든 개수</label><div class="suf"><input id="s-ppp" inputmode="numeric" maxlength="4" placeholder="예: 30"><span>개</span></div></div>
+    </div>
+    <div class="hint" id="specHint"></div>
+    <div class="msg" id="specMsg"></div>
+    <div class="btns"><span class="sp"></span><button type="button" class="b" data-close>취소</button><button type="submit" class="b dark">저장</button></div>
+  </form>
 </div>
 <div class="toast" id="toast" hidden></div>
 
@@ -256,15 +273,23 @@ function migrate(v){
 function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
 function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1800); }
 const itemById = id => db.items.find(x => x.id === id);
-const unitOf = it => (it && it.unit) || "개";
-const perOf = it => (it && it.per > 1) ? it.per : 1;           // 한 묶음에 든 낱개 수
-const packOf = it => (it && it.pack) || "묶음";
-const unitLabel = it => perOf(it) > 1 ? `${perOf(it)}${unitOf(it)} 단위` : "낱개";   // 예: 30개 단위
-/* 한 기록의 단위 · 수량 · 총 수량 (모두 개수로만). 예: 단위 30개, 수량 1개, 총 수량 30개 */
-const logParts = (l, it) => {
-  const u = unitOf(it), pack = l.by === "pack" && l.n;
-  return {unit: `${pack ? fmt(l.qty / l.n) : 1}${u}`, count: `${fmt(pack ? l.n : l.qty)}${u}`, total: `${fmt(l.qty)}${u}`};
-};
+/* 물품 구성: ppb = 1박스에 든 팩, ppp = 1팩에 든 개수. 구성을 안 적은 예전 물품은 "구성 필요"로 보여 줌 */
+const ready = it => !!(it && it.ppb > 0 && it.ppp > 0);
+const specLabel = it => ready(it) ? `1박스 ${it.ppb}팩 · 1팩 ${it.ppp}개` : "박스 구성 미입력";
+const r1 = n => Math.round(n * 10) / 10;
+const toBP = (n, it) => { const packs = r1(n / it.ppp), box = Math.floor(packs / it.ppb + 1e-9); return {packs, box, pack: r1(packs - box * it.ppb)}; };
+/* 남은 양: 예) 3박스 2팩, 없으면 0박스 (예전에 낱개로 적은 기록은 2.5팩처럼 소수가 될 수 있음) */
+function bp(n, it){
+  if (!ready(it)) return "구성 필요";
+  const o = toBP(n, it), a = [];
+  if (o.box) a.push(`${o.box}박스`); if (o.pack) a.push(`${o.pack}팩`);
+  return a.join(" ") || "0박스";
+}
+/* 모두 몇 팩인지: 예) 총 20팩 */
+const packsOf = (n, it) => `총 ${toBP(n, it).packs}팩`;
+/* 평균처럼 딱 떨어지지 않는 양: 예) 1.4박스 / 약 8.4팩 */
+const avgBox = (n, it) => ready(it) ? `${fmt(n / it.ppp / it.ppb)}박스` : "구성 필요";
+const avgPack = (n, it) => ready(it) ? `약 ${fmt(n / it.ppp)}팩` : "";
 const sortedItems = () => [...db.items].sort((a,b) => a.name.localeCompare(b.name, "ko"));
 
 /* 계산
@@ -290,11 +315,11 @@ function calc(item){
   r.months = r.now != null && r.monthUse ? r.now / r.monthUse : null;
   return r;
 }
-/* 어느 날 기준 남은 재고: 그날까지 마지막으로 센 재고 + 그 뒤 그날까지 들어온 입고 */
+/* 어느 날 기준 남은 재고: 그날까지 마지막으로 센 재고(없으면 0) + 그 뒤 그날까지 들어온 입고 */
 function stockAt(r, date){
-  const c = r.counts.filter(l => l.date <= date).pop(); if (!c) return null;
-  const after = r.ins.filter(l => l.date > c.date && l.date <= date).reduce((s,l) => s + l.qty, 0);
-  return {qty: c.qty + after, count: c, after};
+  const c = r.counts.filter(l => l.date <= date).pop() || null;   // 센 적이 없으면 0에서 시작
+  const after = r.ins.filter(l => (!c || l.date > c.date) && l.date <= date).reduce((s,l) => s + l.qty, 0);
+  return {qty: (c ? c.qty : 0) + after, count: c, after};
 }
 /* 달마다: 입고는 입고일의 달, 소비는 두 확인 사이 날짜에 고르게 나눠 각 달에 넣음 */
 function monthly(r){
@@ -318,7 +343,7 @@ function renderCal(){
   for (let d = 1; d <= n; d++) {
     const ds = `${view}-${pad(d)}`, wd = (first + d - 1) % 7;
     const evs = (byDate.get(ds) || []).sort((a,b) => (a.kind === "in" ? 0 : 1) - (b.kind === "in" ? 0 : 1));
-    const labels = evs.map(l => { const it = itemById(l.item); return it ? `<span class="ev ${l.kind}">${esc(shortName(it.name))} ${l.kind === "in" ? "입고" : "재고"}</span>` : ""; });
+    const labels = evs.map(l => { const it = itemById(l.item); return it ? `<span class="ev ${l.kind}">${esc(shortName(it.name))} ${l.kind === "in" ? "입고" : "재고"}${l.qty === 0 ? " 0" : ""}</span>` : ""; });
     const shown = labels.slice(0, 2).join("") + (labels.length > 2 ? `<span class="ev more">+${labels.length - 2}</span>` : "");
     h += `<button type="button" class="day${wd === 0 ? " sun" : wd === 6 ? " sat" : ""}${ds === t ? " today" : ""}${ds === sel ? " sel" : ""}" data-d="${ds}" aria-label="${+view.slice(5)}월 ${d}일${evs.length ? ", 기록 " + evs.length + "건" : ""}"><span class="dn">${d}</span>${shown}</button>`;
   }
@@ -337,18 +362,17 @@ function moveMonth(k){
 $("prevM").onclick = () => moveMonth(-1);
 $("nextM").onclick = () => moveMonth(1);
 
-/* ── 날짜별(또는 그 달 전체) 입고 표: 물품 · 수량 · 입고일 ── */
+/* ── 날짜별(또는 그 달 전체) 입고 표: 물품(구성) · 수량 · 총 팩 · 1팩 개수 · 입고일 ── */
 function renderDay(){
   const rows = db.logs.filter(l => l.kind === "in" && (sel ? l.date === sel : l.date.startsWith(view)))
     .sort((a,b) => a.date.localeCompare(b.date) || (itemById(a.item)?.name || "").localeCompare(itemById(b.item)?.name || "", "ko"));
   $("dayT").textContent = sel ? `${+sel.slice(5,7)}월 ${+sel.slice(8)}일 입고` : `${ymLabel(view)} 입고 전체`;
   $("monthAll").hidden = !sel;
   const body = rows.map((l, i) => { const it = itemById(l.item);
-    const p = logParts(l, it);
-    return `<tr data-log="${l.id}"><td class="rowno">${i + 1}</td><td>${esc(it ? it.name : "?")}</td>
-      <td class="n">${esc(p.unit)}</td><td class="n">${esc(p.count)}</td><td class="n"><b>${esc(p.total)}</b></td><td>${dotted(l.date).slice(5)}</td></tr>`; }).join("");
-  $("dayTable").innerHTML = `<table class="xl sm"><colgroup><col style="width:22px"><col><col style="width:15%"><col style="width:15%"><col style="width:17%"><col style="width:17%"></colgroup>
-    <thead><tr><th class="rowno"></th><th>물품</th><th>단위</th><th>수량</th><th>총 수량</th><th>입고일</th></tr></thead>
+    return `<tr data-log="${l.id}"><td class="rowno">${i + 1}</td><td>${esc(it ? it.name : "?")}${ready(it) ? `<small>1박스 ${it.ppb}팩</small>` : ""}</td>
+      <td class="n"><b>${bp(l.qty, it)}</b></td><td class="n">${ready(it) ? packsOf(l.qty, it).slice(2) : "–"}</td><td class="n">${ready(it) ? it.ppp + "개" : "–"}</td><td>${dotted(l.date).slice(5)}</td></tr>`; }).join("");
+  $("dayTable").innerHTML = `<table class="xl sm"><colgroup><col style="width:22px"><col><col style="width:22%"><col style="width:14%"><col style="width:15%"><col style="width:15%"></colgroup>
+    <thead><tr><th class="rowno"></th><th>물품</th><th>수량</th><th>총 팩</th><th>1팩<br>개수</th><th>입고일</th></tr></thead>
     <tbody>${body}<tr class="addrow" data-add="1"><td colspan="6">＋ ${sel ? "이 날 입고 추가" : "입고 추가"}</td></tr></tbody></table>` +
     (rows.length ? "" : `<div class="hint">${sel ? "이 날은 입고 기록이 없습니다." : "이 달은 입고 기록이 없습니다."} 줄을 누르면 수정할 수 있습니다.</div>`);
 }
@@ -363,16 +387,18 @@ $("dayAdd").onclick = () => openForm("in");
 /* ── 남은 재고 목록 ── */
 function renderLeft(all){
   $("list").innerHTML = all.length ? all.map(([it, r], i) => {
-    const u = esc(unitOf(it)), chips = [];
-    if (r.lastCount) chips.push(`<span class="chip">${md(r.lastCount.date)} 확인${r.after ? ` + 입고 ${fmt(r.after)}` : ""}</span>`);
-    if (r.monthUse != null) chips.push(`<span class="chip use">한 달 평균 ${fmt(r.monthUse)}${u} 사용</span>`);
+    const chips = [];
+    if (!ready(it)) chips.push(`<span class="chip low">1박스 팩 수 · 1팩 개수를 적어 주세요</span>`);
+    if (ready(it) && r.now === 0) chips.push(`<span class="chip low">재고 없음</span>`);
+    if (r.lastCount) chips.push(`<span class="chip">${md(r.lastCount.date)} 확인${r.after ? ` + 입고${ready(it) ? " " + bp(r.after, it) : ""}` : ""}</span>`);
+    if (ready(it) && r.monthUse != null) chips.push(`<span class="chip use">한 달 평균 ${avgBox(r.monthUse, it)} 사용</span>`);
     else chips.push(`<span class="chip wait">${r.counts.length ? "남은 재고를 한 번 더 적으면 사용량이 나옵니다" : "‘＋ 추가’로 남은 재고를 적어 주세요"}</span>`);
     if (r.months != null) chips.push(`<span class="chip ${r.months < 0.5 ? "low" : ""}">${r.months < 0.5 ? "곧 부족 · " : ""}약 ${fmt(r.months)}개월분</span>`);
     return `<div class="row" data-id="${it.id}" role="button" tabindex="0" aria-label="${esc(it.name)} 자세히">
       <div class="num" style="background:var(${PASTEL[i % 8]})">${pad(i+1)}</div>
-      <div class="name">${esc(it.name)}<small>${esc(unitLabel(it))}</small></div>
-      <div class="now">${r.now == null ? `<small>남은 재고 –</small>` : `${fmt(r.now)}<small>${u} 남음</small>`}</div>
-      <div class="meta">${chips.join("")}</div></div>`;
+      <div class="name">${esc(it.name)}</div>
+      <div class="now">${ready(it) ? `${bp(r.now, it)}<small> 남음</small>` : `<small>구성 필요</small>`}</div>
+      <div class="meta">${ready(it) ? `<span class="chip">${packsOf(r.now, it)} · 1팩에 ${it.ppp}개</span>` : ""}${chips.join("")}</div></div>`;
   }).join("") : `<div class="empty">아직 물품이 없습니다.<br>‘＋ 입고 기록’이나 ‘＋ 추가’에서 새 물품을 등록하세요.</div>`;
 }
 $("leftAdd").onclick = () => openForm("count");
@@ -382,28 +408,29 @@ function renderMonth(all){
   $("monT").textContent = `${ymLabel(view)} 정리`;
   if (!all.length) { $("month").innerHTML = `<div class="empty">물품을 등록하면 달마다 정리해 드립니다.</div>`; return; }
   const t = today(), end = `${view}-${pad(lastDay(view))}`, upto = end < t ? end : t, future = `${view}-01` > t;
-  // 개수 + (단위가 있으면) 몇 박스에 해당하는지. 예: 42개 / 약 1.4박스
-  const cell = (n, it) => n == null ? "–" : `${fmt(n)}${esc(unitOf(it))}` + (perOf(it) > 1 ? `<small>약 ${fmt(n / perOf(it))}박스</small>` : "");
+  // 박스·팩 + 모두 몇 팩인지. 평균은 소수 박스 + 약 몇 팩
+  const cell = (n, it) => n == null ? "–" : bp(n, it) + (ready(it) ? `<small>${packsOf(n, it)}</small>` : "");
+  const avg = (n, it) => n == null ? "–" : avgBox(n, it) + (ready(it) ? `<small>${avgPack(n, it)}</small>` : "");
   const body = all.map(([it, r]) => {
     const o = monthly(r).get(view) || {in:0}, st = future ? null : stockAt(r, upto);
-    return `<tr data-id="${it.id}"><td>${esc(it.name)}${perOf(it) > 1 ? `<small>1박스 = ${perOf(it)}${esc(unitOf(it))}</small>` : ""}</td>
-      <td class="n">${o.in ? cell(o.in, it) : "–"}</td>
+    return `<tr data-id="${it.id}"><td>${esc(it.name)}${ready(it) ? `<small>1박스 ${it.ppb}팩</small><small>1팩 ${it.ppp}개</small>` : `<small>구성 미입력</small>`}</td>
+      <td class="n">${future ? "–" : cell(o.in, it)}</td>
       <td class="n">${cell(st ? st.qty : null, it)}</td>
-      <td class="n">${cell(r.monthUse, it)}</td></tr>`;
+      <td class="n">${avg(r.monthUse, it)}</td></tr>`;
   }).join("");
   $("month").innerHTML = `<table class="xl"><colgroup><col><col style="width:22%"><col style="width:22%"><col style="width:24%"></colgroup>
     <thead><tr><th>물품</th><th>입고</th><th>남은 재고</th><th>월 평균<br>사용</th></tr></thead><tbody>${body}</tbody></table>
-    <div class="hint">· 입고 = 이 달에 들어온 총 수량입니다.<br>
-    · 남은 재고 = ${t.startsWith(view) ? "오늘" : "그 달 마지막 날"} 기준, 마지막으로 적은 남은 재고 + 그 뒤 입고입니다.<br>
-    · 월 평균 사용 = 지금까지 기록으로 계산한 한 달 평균 사용 개수입니다.<br>
-    · 박스 수는 물품의 단위(몇 개씩)로 나눈 값입니다.</div>`;
+    <div class="hint">· 입고 = 이 달에 들어온 양입니다.<br>
+    · 남은 재고 = ${t.startsWith(view) ? "오늘" : "그 달 마지막 날"} 기준, 마지막으로 적은 남은 재고 + 그 뒤 입고입니다. 남은 재고를 적은 적이 없으면 0에서 시작해 입고만 더합니다.<br>
+    · 월 평균 사용 = 지금까지 기록으로 계산한 한 달 평균 사용량입니다.<br>
+    · 작은 글씨의 팩 수는 박스까지 모두 팩으로 센 값입니다.</div>`;
 }
 $("month").addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if (tr) openDetail(tr.dataset.id); });
 
 function render(){
   const all = sortedItems().map(it => [it, calc(it)]);
   const low = all.filter(([,r]) => r.months != null && r.months < 0.5).length;
-  const inThis = db.logs.filter(l => l.kind === "in" && l.date.startsWith(view)).length;
+  const inThis = db.logs.filter(l => l.kind === "in" && l.qty > 0 && l.date.startsWith(view)).length;
   $("stars").innerHTML = [["물품",db.items.length,"#c9b6a6"],[`${+view.slice(5)}월<br>입고`,inThis + "건","var(--in)"],["곧 부족",low,"var(--low)"]]
     .map(([t,n,c]) => `<div class="star" style="background:${c}"><b>${n}</b>${t}</div>`).join("");
   renderCal(); renderDay(); renderLeft(all); renderMonth(all); renderTabs();
@@ -413,22 +440,25 @@ function render(){
 /* ── 물품 상세 ── */
 function renderDetail(){
   const it = itemById(openItem); if (!it) { closeAll(); return; }
-  const r = calc(it), u = esc(unitOf(it));
-  $("dT").textContent = `${it.name} · ${unitLabel(it)}`;
-  $("dStat").innerHTML = `<div><b>${r.now == null ? "–" : fmt(r.now)}</b>남은 재고</div><div><b>${r.monthIn == null ? "–" : fmt(r.monthIn)}</b>월 평균 입고</div><div><b>${r.monthUse == null ? "–" : fmt(r.monthUse)}</b>월 평균 사용</div>`;
+  const r = calc(it), avg = n => n == null ? "–" : avgBox(n, it);
+  $("dT").textContent = `${it.name} · ${specLabel(it)}`;
+  $("dStat").innerHTML = `<div><b>${bp(r.now, it)}</b>남은 재고</div><div><b>${avg(r.monthIn || 0)}</b>월 평균 입고</div><div><b>${avg(r.monthUse)}</b>월 평균 사용</div>`;
   const notes = [];
-  if (r.lastCount) notes.push(`${md(r.lastCount.date)}에 적은 재고 ${fmt(r.lastCount.qty)}${unitOf(it)}` + (r.after ? ` + 이후 입고 ${fmt(r.after)}${unitOf(it)}` : ""));
+  if (!ready(it)) notes.push("아래 ‘이름 · 구성 수정’에서 1박스에 든 팩과 1팩에 든 개수를 적으면 박스·팩으로 바뀝니다");
+  else notes.push(`남은 재고는 모두 ${packsOf(r.now, it).slice(2)}이고, 1팩에 ${it.ppp}개 들어 있습니다`);
+  if (!r.lastCount) notes.push("남은 재고를 적은 적이 없어 0에서 시작해 입고만 더했습니다");
+  else if (ready(it)) notes.push(`${md(r.lastCount.date)}에 적은 재고 ${bp(r.lastCount.qty, it)}` + (r.after ? ` + 이후 입고 ${bp(r.after, it)}` : ""));
   if (r.months != null) notes.push(`지금 재고로 약 ${fmt(r.months)}개월(${Math.round(r.months * MONTH_DAYS)}일) 쓸 수 있습니다`);
   if (r.monthUse == null) notes.push("남은 재고를 두 번 이상 적으면 월 평균 사용량이 계산됩니다");
   $("dNote").innerHTML = notes.map(esc).join("<br>");
   const m = [...monthly(r).entries()].sort((a,b) => b[0].localeCompare(a[0]));
   $("dMonth").innerHTML = m.length ? `<table class="xl"><thead><tr><th>달</th><th>입고</th><th>소비</th><th>달 끝 재고</th></tr></thead><tbody>` +
     m.map(([k,o]) => { const end = `${k}-${pad(lastDay(k))}`, st = stockAt(r, end < today() ? end : today());
-      return `<tr><td>${ymLabel(k)}</td><td class="n">${o.in ? fmt(o.in) : "–"}</td><td class="n">${o.useDays ? fmt(o.use) : "–"}</td><td class="n">${st ? fmt(st.qty) : "–"}</td></tr>`; }).join("") +
-    `</tbody><tfoot><tr><td>월 평균</td><td class="n">${r.monthIn == null ? "–" : fmt(r.monthIn)}</td><td class="n">${r.monthUse == null ? "–" : fmt(r.monthUse)}</td><td class="n">${u}</td></tr></tfoot></table>`
+      return `<tr><td>${ymLabel(k)}</td><td class="n">${bp(o.in, it)}</td><td class="n">${o.useDays ? avg(o.use) : "–"}</td><td class="n">${st ? bp(st.qty, it) : "–"}</td></tr>`; }).join("") +
+    `</tbody><tfoot><tr><td>월 평균</td><td class="n">${avg(r.monthIn || 0)}</td><td class="n">${avg(r.monthUse)}</td><td class="n"></td></tr></tfoot></table>`
     : `<div class="empty">아직 기록이 없습니다.</div>`;
   $("dLogs").innerHTML = r.logs.length ? `<table class="xl"><colgroup><col style="width:30%"><col><col style="width:28%"></colgroup><thead><tr><th>날짜</th><th>구분</th><th>수량</th></tr></thead><tbody>` +
-    [...r.logs].reverse().map(l => `<tr data-log="${l.id}"><td>${dotted(l.date).slice(2)}</td><td><span class="k ${l.kind}">${l.kind === "in" ? "입고" : "남은 재고"}</span></td><td class="n">${l.kind === "in" ? "+" : ""}${fmt(l.qty)}${u}${l.by === "pack" ? `<small>${esc(logParts(l, it).unit)} × ${fmt(l.n)}</small>` : ""}</td></tr>`).join("") +
+    [...r.logs].reverse().map(l => `<tr data-log="${l.id}"><td>${dotted(l.date).slice(2)}</td><td><span class="k ${l.kind}">${l.kind === "in" ? "입고" : "남은 재고"}</span></td><td class="n">${l.kind === "in" ? "+" : ""}${ready(it) ? bp(l.qty, it) : `예전 ${fmt(l.qty)}개`}${ready(it) ? `<small>${packsOf(l.qty, it)}</small>` : ""}</td></tr>`).join("") +
     `</tbody></table>` : `<div class="empty">기록이 없습니다.</div>`;
 }
 function openDetail(id){ openItem = id; renderDetail(); $("detail").hidden = false; }
@@ -437,16 +467,29 @@ $("list").addEventListener("keydown", e => { const r = e.target.closest(".row");
 $("dLogs").addEventListener("click", e => { const l = e.target.closest("[data-log]"); if (l) openForm(null, null, db.logs.find(x => x.id === l.dataset.log)); });
 $("dIn").onclick = () => openForm("in", openItem);
 $("dCnt").onclick = () => openForm("count", openItem);
+const count = v => { const t = v.trim().replace(/,/g, ""); return t === "" ? 0 : /^\d+$/.test(t) ? +t : NaN; };   // 빈 칸은 0, 정수만
 $("renItem").onclick = () => {
   const it = itemById(openItem); if (!it) return;
-  const name = prompt("물품 이름", it.name); if (name === null || !name.trim()) return;
-  if (db.items.some(x => x.name === name.trim() && x.id !== it.id)) { toast("같은 이름의 물품이 이미 있습니다"); return; }
-  const perS = prompt("단위: 몇 개씩 들어오나요? (낱개면 1)", String(perOf(it))); if (perS === null) return;
-  const per = parseInt(perS, 10);
-  it.name = name.trim();
-  if (per > 1) { it.per = per; it.pack = it.pack || "묶음"; } else { delete it.per; delete it.pack; }
-  save(); render(); toast("수정되었습니다 · 이미 적은 수량은 그대로입니다");
+  $("s-name").value = it.name; $("s-ppb").value = it.ppb || ""; $("s-ppp").value = it.ppp || ""; $("specMsg").textContent = "";
+  $("specHint").textContent = ready(it) ? "구성을 바꾸면 박스·팩으로 적은 지난 기록도 새 구성으로 다시 계산됩니다."
+    : `예전에 개수로 적은 기록이 박스·팩으로 바뀌어 보입니다.${it.per > 1 ? ` (예전 단위: ${it.per}개씩)` : ""}`;
+  $("spec").hidden = false;
 };
+/* 구성 적용: 박스·팩으로 적은 기록은 새 구성으로 총 개수를 다시 계산. 예전에 개수로 적은 기록은 그대로 둠 */
+function setSpec(it, ppb, ppp){
+  it.ppb = ppb; it.ppp = ppp;
+  db.logs.forEach(l => { if (l.item === it.id && l.by === "box") l.qty = (l.box * ppb + l.pack) * ppp; });
+}
+$("specForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const it = itemById(openItem); if (!it) return;
+  const name = $("s-name").value.trim(), ppb = count($("s-ppb").value), ppp = count($("s-ppp").value);
+  if (!name) { $("specMsg").textContent = "물품 이름을 적어 주세요."; return; }
+  if (db.items.some(x => x.name === name && x.id !== it.id)) { $("specMsg").textContent = "같은 이름의 물품이 이미 있습니다."; return; }
+  if (!(ppb > 0 && ppp > 0)) { $("specMsg").textContent = "1박스에 든 팩과 1팩에 든 개수를 1 이상의 숫자로 적어 주세요."; return; }
+  it.name = name; setSpec(it, ppb, ppp);
+  save(); $("spec").hidden = true; render(); toast("수정되었습니다");
+});
 $("delItem").onclick = () => {
   const it = itemById(openItem); if (!it) return;
   if (!confirm(`${it.name}을(를) 삭제할까요?\n이 물품의 입고·남은 재고 기록도 모두 삭제됩니다.`)) return;
@@ -459,72 +502,74 @@ function setKind(k){
   kind = k;
   $("formT").textContent = editLog ? (k === "in" ? "입고 기록 수정" : "남은 재고 수정") : (k === "in" ? "입고 기록" : "남은 재고 추가");
   $("dateL").textContent = k === "in" ? "입고일" : "센 날";
-  $("qtyL").textContent = k === "in" ? "수량" : "남은 개수";
-  $("kindHint").textContent = k === "in" ? "주문한 물품이 들어온 날과 수량을 적어 주세요."
-    : "창고에 실제로 남아 있는 개수를 세어 적어 주세요. 적은 날 사이에 줄어든 양으로 사용량을 계산합니다.";
+  $("boxL").textContent = k === "in" ? "들어온 박스" : "남은 박스";
+  $("packL").textContent = k === "in" ? "박스 외 팩 (있을 때만)" : "박스 외 남은 팩";
+  $("kindHint").textContent = k === "in" ? "주문한 물품이 들어온 날과 박스 수를 적어 주세요. 들어오지 않았으면 0을 적어도 됩니다."
+    : "뜯지 않은 박스 수와, 그 밖에 남은 팩 수를 세어 적어 주세요. 다 떨어졌으면 0을 적으세요. 적은 날 사이에 줄어든 양으로 사용량을 계산합니다.";
 }
 function openForm(k, itemId, log){
   editLog = log ? log.id : null;
   const items = sortedItems();
-  $("f-item").innerHTML = items.map(x => `<option value="${x.id}">${esc(x.name)} · ${esc(unitLabel(x))}</option>`).join("") + `<option value="__new">＋ 새 물품 등록</option>`;
+  $("f-item").innerHTML = items.map(x => `<option value="${x.id}">${esc(x.name)} · ${esc(specLabel(x))}</option>`).join("") + `<option value="__new">＋ 새 물품 등록</option>`;
   $("f-item").value = log ? log.item : (itemId || (items[0] ? items[0].id : "__new"));
   $("f-item").disabled = !!log;
-  $("f-name").value = ""; $("f-per").value = "";
+  $("f-name").value = "";
   $("f-date").value = log ? log.date : (sel || (today().startsWith(view) ? today() : `${view}-01`));
-  $("f-qty").value = log ? (log.by === "pack" ? log.n : log.qty) : "";
   $("delLog").hidden = !log; $("msg").textContent = "";
   setKind(log ? log.kind : k); toggleNew();
-  paintBy(log ? (log.by === "pack" ? "pack" : "one") : (kind === "in" ? "pack" : "one"));
+  const it = log && itemById(log.item);
+  logStart = null; $("f-box").value = $("f-pack").value = "";
+  if (log && log.by === "box") { $("f-box").value = log.box; $("f-pack").value = log.pack; }
+  else if (log && ready(it)) { const o = toBP(log.qty, it); $("f-box").value = o.box; $("f-pack").value = o.pack; logStart = {box: String(o.box), pack: String(o.pack)}; }
+  updConv();
   $("veil").hidden = false;
 }
-function toggleNew(){ $("newBox").hidden = $("f-item").value !== "__new"; }
-/* 지금 고른 물품(또는 새로 적는 물품)의 단위 정보 */
-function formItem(){
-  if ($("f-item").value !== "__new") { const it = itemById($("f-item").value); return {unit: unitOf(it), pack: packOf(it), per: perOf(it)}; }
-  const per = parseInt($("f-per").value, 10);
-  return {unit: "개", pack: "묶음", per: per > 1 ? per : 1};
+let logStart = null;   // 예전 개수 기록을 열었을 때의 박스·팩. 그대로 저장하면 원래 개수를 지킴
+/* 새 물품이거나 아직 구성을 안 적은 물품이면 구성 칸을 보여 줌 */
+function toggleNew(){
+  const isNew = $("f-item").value === "__new", it = isNew ? null : itemById($("f-item").value), log = db.logs.find(x => x.id === editLog);
+  $("newBox").hidden = ready(it); $("nameBox").hidden = !isNew;
+  $("f-ppb").value = ""; $("f-ppp").value = "";
+  $("oldHint").hidden = isNew || ready(it);
+  $("oldHint").textContent = isNew || ready(it) ? "" : `이 물품은 구성을 한 번만 적어 주시면 됩니다.${it.per > 1 ? ` (예전 단위: ${it.per}개씩)` : ""}${log ? ` 이 기록에 적혀 있던 양은 ${fmt(log.qty)}개입니다.` : ""}`;
 }
-/* 수량 옆 선택: 낱개(개) 또는 묶음(팩). 묶음이 있으면 입고는 묶음으로 먼저 보여 줌 */
-function paintBy(prefer){
-  const f = formItem();
-  $("f-by").innerHTML = (f.per > 1 ? `<option value="pack">× ${f.per}${esc(f.unit)}</option>` : "") + `<option value="one">낱개</option>`;
-  $("f-by").value = prefer === "pack" && f.per > 1 ? "pack" : "one";
-  $("f-by").hidden = f.per <= 1;
-  updConv();
+/* 지금 고른 물품(또는 새로 적는 물품)의 구성 */
+function formSpec(){
+  const it = itemById($("f-item").value); if (ready(it)) return {ppb: it.ppb, ppp: it.ppp};
+  return {ppb: count($("f-ppb").value), ppp: count($("f-ppp").value)};
 }
 function updConv(){
-  const f = formItem(), q = parseFloat($("f-qty").value.replace(/,/g,""));
-  $("conv").textContent = !(q > 0) ? "" : $("f-by").value === "pack" ? `총 수량 ${fmt(q * f.per)}${f.unit}` : `총 수량 ${fmt(q)}${f.unit}`;
+  const f = formSpec(), n = count($("f-box").value) * f.ppb + count($("f-pack").value);
+  $("conv").textContent = ready(f) && n >= 0 ? `총 ${n}팩 · 1팩에 ${f.ppp}개` : "";
 }
-$("f-item").addEventListener("change", () => { toggleNew(); paintBy(kind === "in" ? "pack" : "one"); });
-["f-per"].forEach(id => $(id).addEventListener("input", () => paintBy(kind === "in" ? "pack" : $("f-by").value)));
-["f-qty","f-by"].forEach(id => $(id).addEventListener(id === "f-by" ? "change" : "input", updConv));
+$("f-item").addEventListener("change", () => { toggleNew(); updConv(); });
+["f-ppb","f-ppp","f-box","f-pack"].forEach(id => $(id).addEventListener("input", updConv));
 $("form").addEventListener("submit", e => {
   e.preventDefault();
   let id = $("f-item").value;
-  const qty = parseFloat($("f-qty").value.replace(/,/g,"")), date = $("f-date").value;
+  const box = count($("f-box").value), pack = count($("f-pack").value), date = $("f-date").value;
   if (id === "__new") {
     const name = $("f-name").value.trim();
     if (!name) { $("msg").textContent = "새 물품 이름을 적어 주세요."; return; }
     if (db.items.some(x => x.name === name)) { $("msg").textContent = "같은 이름의 물품이 이미 있습니다. 목록에서 골라 주세요."; return; }
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("msg").textContent = "날짜를 골라 주세요."; return; }
-  if (!(qty >= 0) || (kind === "in" && qty === 0)) { $("msg").textContent = kind === "in" ? "수량을 숫자로 적어 주세요." : "남은 개수를 숫자로 적어 주세요. 다 떨어졌으면 0입니다."; return; }
-  const f = formItem(), byPack = $("f-by").value === "pack" && f.per > 1;
-  if (id === "__new") {
-    const it = {id: uid(), name: $("f-name").value.trim(), unit: f.unit};
-    if (f.per > 1) { it.per = f.per; it.pack = f.pack; }
-    db.items.push(it); id = it.id;
-  }
-  // 수량은 언제나 낱개로 저장하고, 묶음으로 적었으면 몇 묶음이었는지도 남김
-  const rec = byPack ? {date, qty: qty * f.per, by: "pack", n: qty} : {date, qty};
+  const f = formSpec();
+  if (!ready(f)) { $("msg").textContent = "1박스에 든 팩과 1팩에 든 개수를 1 이상의 숫자로 적어 주세요."; return; }
+  if ($("f-box").value.trim() === "" && $("f-pack").value.trim() === "") { $("msg").textContent = kind === "in" ? "들어온 박스 수를 적어 주세요. 없으면 0입니다." : "남은 박스나 팩 수를 적어 주세요. 다 떨어졌으면 0입니다."; return; }
+  const same = logStart && logStart.box === $("f-box").value.trim() && logStart.pack === $("f-pack").value.trim();
+  if (!same && !(box >= 0 && pack >= 0)) { $("msg").textContent = "박스와 팩은 소수 없이 숫자로 적어 주세요."; return; }
+  if (id === "__new") { const it = {id: uid(), name: $("f-name").value.trim()}; db.items.push(it); id = it.id; }
+  if (!ready(itemById(id))) setSpec(itemById(id), f.ppb, f.ppp);
+  // 박스·팩으로 저장하고, 계산에 쓰는 총 개수(qty)도 함께 남김
+  const rec = same ? {date} : {date, qty: (box * f.ppb + pack) * f.ppp, by: "box", box, pack};
   const was = editLog;
-  if (was) { const l = db.logs.find(x => x.id === was); delete l.by; delete l.n; Object.assign(l, rec); }
+  if (was) { const l = db.logs.find(x => x.id === was); if (!same) delete l.n; Object.assign(l, rec); }
   else db.logs.push({id: uid(), item: id, kind, ...rec});
   save(); $("veil").hidden = true; editLog = null;
   if (!was) { view = date.slice(0,7); sel = date; setTab(kind === "in" ? "day" : "left"); }   // 새로 적은 날과 그 탭으로 옮겨 바로 보이게
   const it = itemById(id);
-  toast(was ? "수정되었습니다" : `${it.name} · ${kind === "in" ? "입고 " : "남은 재고 "}${fmt(rec.qty)}${unitOf(it)}${byPack ? ` (${f.per}${f.unit} × ${fmt(qty)})` : ""}`);
+  toast(was ? "수정되었습니다" : `${it.name} · ${kind === "in" ? "입고 " : "남은 재고 "}${bp(rec.qty, it)}`);
   render();
 });
 $("delLog").onclick = () => {
@@ -533,10 +578,10 @@ $("delLog").onclick = () => {
 };
 
 /* 창 닫기: 기록 창이 위에 있으면 그것부터 */
-function closeTop(){ if (!$("veil").hidden) { $("veil").hidden = true; editLog = null; } else closeAll(); }
-function closeAll(){ $("veil").hidden = true; $("detail").hidden = true; openItem = null; editLog = null; }
+function closeTop(){ if (!$("spec").hidden) $("spec").hidden = true; else if (!$("veil").hidden) { $("veil").hidden = true; editLog = null; } else closeAll(); }
+function closeAll(){ $("veil").hidden = true; $("spec").hidden = true; $("detail").hidden = true; openItem = null; editLog = null; }
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = closeTop);
-["veil","detail"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) closeTop(); }));
+["veil","detail","spec"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) closeTop(); }));
 addEventListener("keydown", e => { if (e.key === "Escape") closeTop(); });
 
 $("addBtn").onclick = () => openForm("in");
