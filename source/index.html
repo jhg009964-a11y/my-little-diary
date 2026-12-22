@@ -115,7 +115,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);ov
     <label for="f-kr">이름</label><input id="f-kr" maxlength="14" placeholder="예: 운동 일지" required>
     <label for="f-en">영어 문구 (비워 두면 자동 작성)</label><input id="f-en" maxlength="24" placeholder="자동">
     <label for="f-d">한 줄 설명 (선택)</label><input id="f-d" maxlength="30" placeholder="예: 주 3회 헬스 기록">
-    <label for="f-url">눌렀을 때 열 링크</label><input id="f-url" type="url" placeholder="https://claude.ai/artifact/...">
+    <label for="f-url">눌렀을 때 열 링크</label><input id="f-url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://claude.ai/artifact/...">
     <label>표지 색</label><div class="chips" id="chips"></div>
     <label class="chk"><input type="checkbox" id="f-lock"> 🔒 표지 잠금 (열 때 비밀번호 입력)</label>
     <div class="note" id="fnote"></div>
