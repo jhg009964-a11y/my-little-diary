@@ -23,6 +23,29 @@ button,input{font:inherit;color:inherit}
 .top h1{font-size:18px;margin:0;letter-spacing:.12em;font-weight:700}
 .top .tag{margin-left:auto;font-size:11.5px;letter-spacing:.08em;opacity:.9}
 .wrap{max-width:720px;margin:0 auto;padding:18px 16px 90px}
+/* 수료 달력 */
+.calh{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}
+.calh b{font-size:17px;color:var(--brown);min-width:128px;text-align:center;letter-spacing:.04em}
+.calh button{border:1px solid var(--line);background:#fff;border-radius:50%;width:34px;height:34px;cursor:pointer;color:var(--brown);font-size:17px;line-height:1}
+.mons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mons button{border:1px solid var(--line);border-radius:8px;background:#fff;padding:9px 2px;cursor:pointer;min-height:56px;font-size:14px}
+.mons button small{display:block;font-size:11.5px;color:#c7b9ab;margin-top:3px}
+.mons button.has{background:#e3eeee;border-color:var(--c1)}.mons button.has small{color:#4f7f7f}
+.mons button.cur{outline:2px solid var(--brown);outline-offset:-2px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--brown);border-left:1px solid var(--line)}
+.cal .wd{font-size:11px;text-align:center;padding:4px 0;color:var(--brown);border-right:1px solid var(--line);border-bottom:1px solid var(--brown);background:#f5efe8}
+.day{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff;min-height:52px;padding:3px 2px;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-size:11px;text-align:left;min-width:0}
+.day.blank{background:#faf7f2;cursor:default}
+.day.sun .dn{color:#b55d3b}.day.sat .dn{color:#5b76b5}
+.day.today .dn{align-self:flex-start;background:var(--brown);color:#fff;border-radius:8px;padding:0 5px}
+.day.sel{outline:2px solid var(--brown);outline-offset:-2px;background:#fbf6ef}
+.ev{border-radius:3px;padding:1px 2px;font-size:10px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4b3a2e}
+.ev.more{color:var(--sub);padding:0 2px}
+.back{border:1px solid var(--line);background:#fff;border-radius:12px;font-size:12px;padding:3px 10px;cursor:pointer;color:var(--brown);margin:0 auto 10px;display:block}
+.dlist{margin-top:10px}
+.dlist h3{margin:0 0 4px;font-size:13px;color:var(--brown)}
+.dlist button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px dashed var(--line);background:none;padding:7px 2px;font-size:14px;cursor:pointer;text-align:left}
+.dlist button small{font-size:12px;color:var(--sub);text-align:right}
 /* 강의별 수료 현황 */
 .cbox{border:1px solid var(--brown);border-radius:10px;background:rgba(255,255,255,.92);padding:12px;margin-bottom:18px}
 .cbh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -45,7 +68,7 @@ button,input{font:inherit;color:inherit}
 .lists h3.ok{color:#4f7f7f}.lists h3.no{color:#b55d3b}
 .lists ul{list-style:none;margin:0;padding:0;border-top:1px dashed var(--line)}
 .lists li{padding:6px 2px;border-bottom:1px dashed var(--line);font-size:14px;display:flex;justify-content:space-between;gap:6px}
-.lists li small{font-size:11px;color:var(--sub);white-space:nowrap}
+.lists li small{font-size:11px;color:var(--sub);white-space:nowrap;text-align:right}
 .lists .none{font-size:12.5px;color:var(--sub);padding:8px 2px}
 /* 직업 카테고리 */
 .cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));border:1px solid var(--brown);border-radius:10px;overflow:hidden;background:#fff;margin-bottom:14px}
@@ -98,7 +121,9 @@ td:first-child{background:#fffdf8}
 .opts{display:flex;flex-direction:column;gap:2px;margin-top:4px}
 .opts label{display:flex;align-items:center;gap:8px;font-size:14.5px;padding:6px 0;cursor:pointer}
 .opts input{width:19px;height:19px;accent-color:var(--brown);margin:0}
-.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;font-size:14.5px}
+.opt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;font-size:14.5px}
+.opt .when{width:100%;display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12px;color:var(--sub)}
+.opt input[type=date]{width:150px;height:36px;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:15px;background:#fff}
 .seg{display:flex;flex:none;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
 .seg button{border:0;border-right:1px solid var(--line);background:none;padding:6px 10px;font-size:12.5px;cursor:pointer;white-space:nowrap}
 .seg button:last-child{border-right:0}
@@ -121,6 +146,12 @@ td:first-child{background:#fffdf8}
 <header class="top"><a href="../index.html" aria-label="다이어리로 돌아가기">‹</a><h1>교육 수료 관리</h1><span class="tag">보수교육 · 법정의무교육</span></header>
 
 <main class="wrap">
+  <section class="cbox" aria-label="수료 달력">
+    <div class="calh"><button type="button" id="prevY">‹</button><b id="calT" aria-live="polite"></b><button type="button" id="nextY">›</button></div>
+    <button type="button" class="back" id="backY" hidden>열두 달 보기</button>
+    <div id="cal"></div>
+    <div class="dlist" id="dlist"></div>
+  </section>
   <section class="cbox" aria-labelledby="cboxT">
     <div class="cbh"><h2 id="cboxT">강의별 수료 현황</h2><button type="button" id="crsBtn">✎ 강의 편집</button></div>
     <div class="ctabs" id="ctabs" aria-label="강의 선택"></div>
@@ -134,7 +165,7 @@ td:first-child{background:#fffdf8}
     <label><input type="checkbox" id="onlyTodo"> 미수료 있는 선생님만</label>
   </div>
   <section class="sheet" id="sheet"></section>
-  <div class="guide">동그라미를 누를 때마다 <b>수료 ✓ → 해당 없음 → 미수료</b> 순서로 바뀝니다.<br>올해 교육 대상이 아닌 선생님은 ‘해당 없음’으로 표시해 주세요. 미수료 인원에서 빠집니다.</div>
+  <div class="guide">수료일은 달력에서 고른 날짜로, 고르지 않았으면 오늘로 적힙니다. 이름을 누르면 날짜를 바꿀 수 있습니다.<br>동그라미를 누를 때마다 <b>수료 ✓ → 해당 없음 → 미수료</b> 순서로 바뀝니다.<br>그해 교육 대상이 아닌 선생님은 ‘해당 없음’으로 표시해 주세요. 미수료 인원에서 빠집니다.</div>
   <div class="foot">· my little diary ·</div>
 </main>
 
@@ -146,7 +177,7 @@ td:first-child{background:#fffdf8}
     <h2 id="pT">선생님 등록</h2>
     <label class="l">직업</label><div class="jobs" id="p-job" role="radiogroup" aria-label="직업"></div>
     <label class="l" for="p-name">이름</label><input type="text" id="p-name" maxlength="20" placeholder="예: 김하늘" required autocomplete="off">
-    <label class="l">교육별 상태</label><div class="opts" id="p-opts"></div>
+    <label class="l" id="pOptL">교육별 상태</label><div class="opts" id="p-opts"></div>
     <div class="msg" id="pMsg"></div>
     <div class="btns"><button type="button" class="b del" id="pDel">삭제</button><span class="sp"></span>
       <button type="button" class="b" data-close>취소</button><button type="submit" class="b dark">저장</button></div>
@@ -190,6 +221,17 @@ function load(){
   let d = null; try { d = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
   if (!d || !Array.isArray(d.courses)) d = {people: [], courses: [
     {id:"bosu", name:"보수교육", fixed:true}, {id:"legal", name:"법정의무교육", fixed:true}]};
+  // 연도 구분이 없던 예전 기록은 2026년으로 옮김 (해당 없음은 표시한 해로)
+  let moved = false;
+  (d.people = d.people || []).forEach(p => {
+    if (!p.done && !p.na) return;
+    p.years = p.years || {};
+    const put = (y, k, c) => { const o = p.years[y] = p.years[y] || {}; o[k] = o[k] || {}; if (!(c in o[k])) o[k][c] = true; };
+    Object.keys(p.done || {}).forEach(c => { if (p.done[c]) put(2026, "done", c); });
+    Object.keys(p.na || {}).forEach(c => put(+p.na[c] > 2000 ? p.na[c] : 2026, "na", c));
+    delete p.done; delete p.na; moved = true;
+  });
+  if (moved) localStorage.setItem(KEY, JSON.stringify(d));
   return d;
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(data)); }
@@ -200,20 +242,28 @@ function sync(){
   roster.forEach(r => {
     let p = data.people.find(x => x.src === r.id) || data.people.find(x => !x.src && x.name === r.name);
     if (p) Object.assign(p, {src: r.id, name: r.name, job: r.job || ""});
-    else data.people.push({id: uid(), src: r.id, name: r.name, job: r.job || "", done: {}});
+    else data.people.push({id: uid(), src: r.id, name: r.name, job: r.job || "", years: {}});
   });
   data.people = data.people.filter(p => !p.src || ids.has(p.src));
   save();
 }
 function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1800); }
-/* 강의별 상태: done 수료 · na 해당 없음(교육 대상 해가 아님, 표시한 해를 저장) · todo 미수료 */
+/* 기록은 해마다 따로: p.years[연도] = {done: {강의: 수료일 또는 true(날짜 모름)}, na: {강의: true}}
+   상태: done 수료 · na 해당 없음(그해 교육 대상이 아님) · todo 미수료 */
 const LABEL = {todo: "미수료", done: "수료", na: "해당 없음"}, NEXT = {todo: "done", done: "na", na: "todo"};
-const stOf = (p, c) => p.done && p.done[c] ? "done" : p.na && p.na[c] ? "na" : "todo";
-function setSt(p, c, st){
-  p.done = p.done || {}; p.na = p.na || {};
-  const year = p.na[c] || new Date().getFullYear();
-  delete p.done[c]; delete p.na[c];
-  if (st === "done") p.done[c] = true; else if (st === "na") p.na[c] = year;
+const pad = n => String(n).padStart(2, "0");
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const md = s => `${+s.slice(5,7)}/${+s.slice(8,10)}`;
+let year = new Date().getFullYear(), mon = 0, sel = null;   // 보고 있는 해, 달(0이면 열두 달), 고른 날짜
+const rec = p => (p.years && p.years[year]) || {};
+const stOf = (p, c) => { const o = rec(p); return o.done && o.done[c] ? "done" : o.na && o.na[c] ? "na" : "todo"; };
+const dateOf = (p, c) => { const v = (rec(p).done || {})[c]; return typeof v === "string" ? v : ""; };
+const defDate = () => sel || (today().startsWith(year + "-") ? today() : "");   // 고른 날짜 → 오늘 → (지난해·다음 해면) 날짜 없음
+function setSt(p, c, st, date){
+  p.years = p.years || {}; const o = p.years[year] = p.years[year] || {};
+  o.done = o.done || {}; o.na = o.na || {};
+  delete o.done[c]; delete o.na[c];
+  if (st === "done") o.done[c] = date || true; else if (st === "na") o.na[c] = true;
 }
 const color = i => `var(${COLORS[i % COLORS.length]})`;
 
@@ -222,9 +272,9 @@ function render(){
   const cats = [...GROUPS, ...(data.people.some(p => catOf(p) === OTHER) ? [OTHER] : [])];
   if (!cats.includes(cat)) cat = GROUPS[0];
   $("cats").innerHTML = cats.map(g => `<button type="button" class="${g===cat?"on":""}" data-g="${g}" aria-pressed="${g===cat}">${g}<small>${data.people.filter(p => catOf(p) === g).length}명</small></button>`).join("");
-  $("catT").textContent = cat === OTHER ? "그 외 직원" : cat;
+  $("catT").textContent = `${cat === OTHER ? "그 외 직원" : cat} · ${year}년`;
   const P = data.people.filter(p => catOf(p) === cat);
-  renderCourse();
+  renderCal(); renderCourse();
   const only = $("onlyTodo").checked;
   const rows = P.filter(p => !only || C.some(c => stOf(p, c.id) === "todo")).sort((a,b) => a.name.localeCompare(b.name, "ko"));
   if (!P.length) { $("sheet").innerHTML = `<div class="empty">${esc(cat)} 선생님이 없습니다.<br>카드키 관리에서 등록하면 여기에 자동으로 나타납니다.</div>`; return; }
@@ -234,7 +284,7 @@ function render(){
       const n = C.filter(c => stOf(p, c.id) === "done").length, m = C.filter(c => stOf(p, c.id) !== "na").length;
       return `<tr data-id="${p.id}"><td><button type="button" class="nm" aria-label="${esc(p.name)} 수정">${esc(p.name)}<small>${p.job ? esc(p.job) + " · " : ""}${m ? `${n}/${m} 수료` : "해당 없음"}</small></button></td>
       ${C.map((c, i) => { const st = stOf(p, c.id), on = st === "done";
-        return `<td><button type="button" class="chk" data-c="${c.id}" data-s="${st}" aria-pressed="${on}" aria-label="${esc(p.name)} ${esc(c.name)} ${LABEL[st]}" style="${on ? `background:${color(i)}` : ""}">${on ? "✓" : st === "na" ? "해당<br>없음" : ""}</button></td>`; }).join("")}</tr>`;
+        return `<td><button type="button" class="chk" data-c="${c.id}" data-s="${st}" aria-pressed="${on}" aria-label="${esc(p.name)} ${esc(c.name)} ${LABEL[st]}${dateOf(p, c.id) ? " " + dateOf(p, c.id) : ""}" style="${on ? `background:${color(i)}` : ""}">${on ? "✓" : st === "na" ? "해당<br>없음" : ""}</button></td>`; }).join("")}</tr>`;
     }).join("")}</tbody></table>`;
 }
 
@@ -243,18 +293,69 @@ $("sheet").addEventListener("click", e => {
   const p = data.people.find(x => x.id === tr.dataset.id); if (!p) return;
   const b = e.target.closest(".chk");
   if (b) {
-    const st = NEXT[stOf(p, b.dataset.c)]; setSt(p, b.dataset.c, st);
+    const st = NEXT[stOf(p, b.dataset.c)]; setSt(p, b.dataset.c, st, defDate());
     const c = data.courses.find(x => x.id === b.dataset.c);
-    save(); render(); toast(`${p.name} · ${c.name} ${LABEL[st]}`); return;
+    save(); render(); toast(`${p.name} · ${c.name} ${LABEL[st]}${st === "done" && dateOf(p, c.id) ? " (" + md(dateOf(p, c.id)) + ")" : ""}`); return;
   }
   if (e.target.closest(".nm")) openPerson(p.id);
 });
 $("onlyTodo").onchange = render;
+
+/* ── 수료 달력: 해를 넘기면 그해 기록으로 모두 바뀜. 달을 누르면 날짜 달력 ── */
+function events(){   // 그해 수료 기록 [{p, c, i, date}]
+  const out = [];
+  data.people.forEach(p => data.courses.forEach((c, i) => { if (stOf(p, c.id) === "done") out.push({p, c, i, date: dateOf(p, c.id)}); }));
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.p.name.localeCompare(b.p.name, "ko"));
+}
+const evRows = list => list.map(e => `<button type="button" data-id="${e.p.id}" aria-label="${esc(e.p.name)} ${esc(e.c.name)} 수정">${esc(e.p.name)}<small>${esc(e.c.name)}${e.date && !sel ? " · " + md(e.date) : ""}</small></button>`).join("");
+function renderCal(){
+  const evs = events(), t = today();
+  $("backY").hidden = !mon;
+  $("calT").textContent = mon ? `${year}년 ${mon}월` : `${year}년`;
+  $("prevY").setAttribute("aria-label", mon ? "이전 달" : "이전 해"); $("nextY").setAttribute("aria-label", mon ? "다음 달" : "다음 해");
+  if (!mon) {
+    $("cal").innerHTML = `<div class="mons">${Array.from({length: 12}, (_, k) => {
+      const ym = `${year}-${pad(k+1)}`, n = evs.filter(e => e.date.startsWith(ym)).length;
+      return `<button type="button" data-m="${k+1}" class="${n ? "has" : ""}${t.startsWith(ym) ? " cur" : ""}">${k+1}월<small>${n ? `수료 ${n}건` : "–"}</small></button>`; }).join("")}</div>`;
+    const none = evs.filter(e => !e.date);
+    $("dlist").innerHTML = none.length ? `<h3>수료일을 안 적은 기록 ${none.length}건</h3><div class="guide" style="margin:0">이름을 누르면 수료일을 적을 수 있습니다.</div>${evRows(none)}` : "";
+    return;
+  }
+  const ym = `${year}-${pad(mon)}`, first = new Date(year, mon - 1, 1).getDay(), n = new Date(year, mon, 0).getDate();
+  let h = ["일","월","화","수","목","금","토"].map(w => `<div class="wd">${w}</div>`).join("");
+  for (let i = 0; i < first; i++) h += `<div class="day blank"></div>`;
+  for (let d = 1; d <= n; d++) {
+    const ds = `${ym}-${pad(d)}`, wd = (first + d - 1) % 7, list = evs.filter(e => e.date === ds);
+    h += `<button type="button" class="day${wd === 0 ? " sun" : wd === 6 ? " sat" : ""}${ds === t ? " today" : ""}${ds === sel ? " sel" : ""}" data-d="${ds}" aria-pressed="${ds === sel}" aria-label="${mon}월 ${d}일${list.length ? `, 수료 ${list.length}건` : ""}"><span class="dn">${d}</span>` +
+      list.slice(0, 2).map(e => `<span class="ev" style="background:${color(e.i)}">${esc(e.p.name)}</span>`).join("") + (list.length > 2 ? `<span class="ev more">+${list.length - 2}</span>` : "") + `</button>`;
+  }
+  $("cal").innerHTML = `<div class="cal">${h}</div>`;
+  const list = evs.filter(e => sel ? e.date === sel : e.date.startsWith(ym));
+  $("dlist").innerHTML = `<h3>${sel ? `${mon}월 ${+sel.slice(8)}일` : `${mon}월`} 수료 ${list.length}건</h3>` + evRows(list) +
+    (sel ? `<div class="guide">아래 표에서 동그라미를 누르면 이 날짜에 수료한 것으로 적힙니다.</div>` : `<div class="guide">날짜를 누른 뒤 아래 표에서 체크하면 그날 수료로 적힙니다.</div>`);
+}
+function turn(k){
+  sel = null;
+  if (mon) { mon += k; if (mon < 1) { mon = 12; year--; } else if (mon > 12) { mon = 1; year++; } }
+  else year += k;
+  render();
+}
+$("prevY").onclick = () => turn(-1);
+$("nextY").onclick = () => turn(1);
+$("backY").onclick = () => { mon = 0; sel = null; render(); };
+$("cal").addEventListener("click", e => {
+  const m = e.target.closest("[data-m]"), d = e.target.closest("[data-d]");
+  if (m) { mon = +m.dataset.m; sel = null; render(); }
+  else if (d) { sel = sel === d.dataset.d ? null : d.dataset.d; render(); }
+});
+$("dlist").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) openPerson(b.dataset.id); });
+
 // 강의 하나를 고르면 대상·수료·미수료·해당 없음 인원과 명단 (해당 없음은 대상에서 뺌)
 let selC = sessionStorage.getItem(KEY + ":course") || "bosu";
 const jobRank = p => { const i = GROUPS.indexOf(p.job); return i < 0 ? 99 : i; };
 const byJob = (a, b) => jobRank(a) - jobRank(b) || a.name.localeCompare(b.name, "ko");
 function renderCourse(){
+  $("cboxT").textContent = `${year}년 강의별 수료 현황`;
   const C = data.courses;
   if (!C.length) { $("ctabs").innerHTML = ""; $("stat").innerHTML = ""; $("pbar").innerHTML = ""; $("lists").innerHTML = `<div class="none">강의 편집에서 강의를 추가하세요.</div>`; return; }
   if (!C.some(c => c.id === selC)) selC = C[0].id;
@@ -264,8 +365,8 @@ function renderCourse(){
   $("stat").innerHTML = `<div><b>${target}</b><span>대상 인원</span></div><div class="ok"><b>${ok.length}</b><span>수료</span></div><div class="no"><b>${no.length}</b><span>미수료</span></div><div class="na"><b>${na.length}</b><span>해당 없음</span></div>`;
   $("pbar").innerHTML = `<i style="width:${target ? Math.round(ok.length / target * 100) : 0}%;background:${color(ci)}"></i>`;
   const li = (list, note = p => esc(p.job || "")) => list.length ? `<ul>${list.map(p => `<li>${esc(p.name)}<small>${note(p)}</small></li>`).join("")}</ul>` : `<div class="none">없음</div>`;
-  $("lists").innerHTML = `<div><h3 class="ok">수료 명단 ${ok.length}명</h3>${li(ok)}</div><div><h3 class="no">미수료 명단 ${no.length}명</h3>${li(no)}</div>` +
-    (na.length ? `<div class="full"><h3 class="na">해당 없음 ${na.length}명</h3>${li(na, p => `${p.job ? esc(p.job) + " · " : ""}${esc(p.na[selC])}년에 표시`)}</div>` : "");
+  $("lists").innerHTML = `<div><h3 class="ok">수료 명단 ${ok.length}명</h3>${li(ok, p => esc(p.job || "") + (dateOf(p, selC) ? `<br>${md(dateOf(p, selC))} 수료` : ""))}</div><div><h3 class="no">미수료 명단 ${no.length}명</h3>${li(no)}</div>` +
+    (na.length ? `<div class="full"><h3 class="na">해당 없음 ${na.length}명</h3>${li(na)}</div>` : "");
 }
 $("ctabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; selC = b.dataset.c; sessionStorage.setItem(KEY + ":course", selC); renderCourse(); });
 $("cats").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; cat = b.dataset.g; sessionStorage.setItem(KEY + ":cat", cat); render(); });
@@ -276,6 +377,7 @@ $("p-job").addEventListener("click", e => { const b = e.target.closest("button")
 function openPerson(id){
   editId = id; const p = data.people.find(x => x.id === id);
   $("pT").textContent = p ? "선생님 정보 수정" : "선생님 등록";
+  $("pOptL").textContent = `${year}년 교육별 상태`;
   $("p-name").value = p ? p.name : ""; $("pDel").hidden = !p;
   $("p-name").disabled = !!(p && p.src);
   pickJob = p ? (p.job || GROUPS[0]) : (GROUPS.includes(cat) ? cat : GROUPS[0]);
@@ -283,23 +385,27 @@ function openPerson(id){
   else paintJobs(!!(p && p.src));
   $("pMsg").textContent = p && p.src ? "카드키 관리와 연결된 선생님입니다. 이름·직업 변경은 카드키 관리에서 할 수 있습니다." : "";
   $("p-opts").innerHTML = data.courses.map(c => { const cur = p ? stOf(p, c.id) : "todo";
-    return `<div class="opt" data-c="${c.id}" data-s="${cur}"><span>${esc(c.name)}</span><div class="seg" role="radiogroup" aria-label="${esc(c.name)}">${["todo","done","na"].map(k => `<button type="button" role="radio" data-k="${k}" aria-checked="${k===cur}" class="${k===cur?"on":""}">${LABEL[k]}</button>`).join("")}</div></div>`; }).join("");
+    return `<div class="opt" data-c="${c.id}" data-s="${cur}"><span>${esc(c.name)}</span><div class="seg" role="radiogroup" aria-label="${esc(c.name)}">${["todo","done","na"].map(k => `<button type="button" role="radio" data-k="${k}" aria-checked="${k===cur}" class="${k===cur?"on":""}">${LABEL[k]}</button>`).join("")}</div>
+      <label class="when" ${cur === "done" ? "" : "hidden"}>수료일 <input type="date" min="${year}-01-01" max="${year}-12-31" value="${p ? dateOf(p, c.id) : ""}"></label></div>`; }).join("");
   $("pVeil").hidden = false; setTimeout(() => $("p-name").focus(), 50);
 }
 $("p-opts").addEventListener("click", e => {
   const b = e.target.closest(".seg button"); if (!b) return;
-  b.closest(".opt").dataset.s = b.dataset.k;
+  const o = b.closest(".opt"), dt = o.querySelector("input");
+  if (b.dataset.k === "done" && o.dataset.s !== "done" && !dt.value) dt.value = defDate();
+  o.dataset.s = b.dataset.k; o.querySelector(".when").hidden = b.dataset.k !== "done";
+  if (b.dataset.k !== "done") dt.value = "";   // 숨은 칸의 날짜가 저장을 막지 않게
   b.parentNode.querySelectorAll("button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
 });
 $("addBtn").onclick = () => openPerson(null);
-const applyOpts = p => $("p-opts").querySelectorAll(".opt").forEach(o => setSt(p, o.dataset.c, o.dataset.s));
+const applyOpts = p => $("p-opts").querySelectorAll(".opt").forEach(o => setSt(p, o.dataset.c, o.dataset.s, o.querySelector("input").value));
 $("pForm").addEventListener("submit", e => {
   e.preventDefault();
   const name = $("p-name").value.trim(); if (!name) return;
   if (data.people.some(x => x.name === name && x.id !== editId)) { $("pMsg").textContent = `${name} 선생님은 이미 등록되어 있습니다.`; return; }
   const wasEdit = !!editId;
   if (wasEdit) { const p = data.people.find(x => x.id === editId); if (!p.src) Object.assign(p, {name, job: pickJob}); applyOpts(p); }
-  else { const p = {id: uid(), name, job: pickJob, done: {}}; applyOpts(p); data.people.push(p); }
+  else { const p = {id: uid(), name, job: pickJob, years: {}}; applyOpts(p); data.people.push(p); }
   save(); closeAll(); render(); toast(wasEdit ? "수정되었습니다" : `${name} 선생님이 등록되었습니다`);
 });
 $("pDel").onclick = () => {
@@ -319,8 +425,8 @@ $("c-list").addEventListener("input", e => { const r = e.target.closest(".crs");
 $("c-list").addEventListener("click", e => {
   const x = e.target.closest(".x"); if (!x) return;
   const i = +x.closest(".crs").dataset.i, c = draft[i];
-  const n = data.people.filter(p => stOf(p, c.id) !== "todo").length;
-  if (n && !confirm(`${c.name || "이 강의"}를 삭제하면 ${n}명의 수료·해당 없음 기록도 함께 지워집니다. 삭제할까요?`)) return;
+  const n = data.people.filter(p => Object.values(p.years || {}).some(o => (o.done && o.done[c.id]) || (o.na && o.na[c.id]))).length;
+  if (n && !confirm(`${c.name || "이 강의"}를 삭제하면 모든 해의 수료·해당 없음 기록(${n}명)도 함께 지워집니다. 삭제할까요?`)) return;
   draft.splice(i, 1); paintCourses();
 });
 function addCourse(){
@@ -334,7 +440,7 @@ $("cForm").addEventListener("submit", e => {
   if ($("c-new").value.trim()) addCourse();
   if (draft.some(c => !c.name.trim())) { $("cMsg").textContent = "강의 이름을 비워 둘 수 없습니다."; return; }
   const keep = new Set(draft.map(c => c.id));
-  data.people.forEach(p => [p.done, p.na].forEach(o => { if (o) Object.keys(o).forEach(k => { if (!keep.has(k)) delete o[k]; }); }));
+  data.people.forEach(p => Object.values(p.years || {}).flatMap(y => [y.done, y.na]).forEach(o => { if (o) Object.keys(o).forEach(k => { if (!keep.has(k)) delete o[k]; }); }));
   data.courses = draft.map(c => ({...c, name: c.name.trim()}));
   save(); closeAll(); render(); toast("강의 목록이 저장되었습니다");
 });
