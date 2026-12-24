@@ -32,15 +32,16 @@ button,input{font:inherit;color:inherit}
 .ctabs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 13px;font-size:13.5px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .ctabs button i{width:9px;height:9px;border-radius:50%}
 .ctabs button.on{border-color:var(--brown);background:#f5efe8;font-weight:700}
-.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
 .stat div{background:#fff;border:1px solid var(--line);border-radius:8px;text-align:center;padding:8px 4px}
 .stat b{display:block;font-size:22px;line-height:1.2}
 .stat span{font-size:11.5px;color:var(--sub)}
-.stat .ok b{color:#4f7f7f}.stat .no b{color:#b55d3b}
+.stat .na b{color:var(--sub)}.stat .ok b{color:#4f7f7f}.stat .no b{color:#b55d3b}
 .pbar{height:6px;background:#f1ebe3;border-radius:3px;overflow:hidden;margin-bottom:12px}
 .pbar i{display:block;height:100%}
 .lists{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lists h3{margin:0 0 6px;font-size:13px;letter-spacing:.04em}
+.lists .full{grid-column:1 / -1}.lists h3.na{color:var(--sub)}
 .lists h3.ok{color:#4f7f7f}.lists h3.no{color:#b55d3b}
 .lists ul{list-style:none;margin:0;padding:0;border-top:1px dashed var(--line)}
 .lists li{padding:6px 2px;border-bottom:1px dashed var(--line);font-size:14px;display:flex;justify-content:space-between;gap:6px}
@@ -83,6 +84,8 @@ td:first-child{background:#fffdf8}
 .chk{width:34px;height:34px;border:1.5px solid var(--line);border-radius:50%;background:#fff;cursor:pointer;font-size:15px;color:#4b3a2e;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .chk[aria-pressed="true"]{border:0;
   clip-path:polygon(50% 0%,57% 9%,67% 3%,71% 14%,82% 11%,83% 22%,94% 23%,91% 34%,100% 39%,94% 48%,100% 57%,92% 63%,96% 74%,85% 76%,84% 88%,73% 86%,68% 97%,58% 91%,50% 100%,42% 91%,32% 97%,27% 86%,16% 88%,15% 76%,4% 74%,8% 63%,0% 57%,6% 48%,0% 39%,9% 34%,6% 23%,17% 22%,18% 11%,29% 14%,33% 3%,43% 9%)}
+.chk[data-s="na"]{border:1.5px dashed #c7b9ab;background:#f4f1ec;color:var(--sub);font-size:10px;line-height:1.1;word-break:keep-all}
+.guide{font-size:11.5px;color:var(--sub);margin:8px 2px 0;line-height:1.6}
 .empty{text-align:center;color:var(--sub);font-size:13.5px;padding:28px 12px}
 /* 아래 버튼 + 창 */
 .add{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);background:var(--brown);color:#fff;border:0;border-radius:22px;padding:11px 24px;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(90,69,53,.25)}
@@ -95,6 +98,11 @@ td:first-child{background:#fffdf8}
 .opts{display:flex;flex-direction:column;gap:2px;margin-top:4px}
 .opts label{display:flex;align-items:center;gap:8px;font-size:14.5px;padding:6px 0;cursor:pointer}
 .opts input{width:19px;height:19px;accent-color:var(--brown);margin:0}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;font-size:14.5px}
+.seg{display:flex;flex:none;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.seg button{border:0;border-right:1px solid var(--line);background:none;padding:6px 10px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--brown);color:#fff}
 .crs{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .crs i{width:12px;height:12px;border-radius:50%;flex:none}
 .crs input{flex:1}
@@ -126,6 +134,7 @@ td:first-child{background:#fffdf8}
     <label><input type="checkbox" id="onlyTodo"> 미수료 있는 선생님만</label>
   </div>
   <section class="sheet" id="sheet"></section>
+  <div class="guide">동그라미를 누를 때마다 <b>수료 ✓ → 해당 없음 → 미수료</b> 순서로 바뀝니다.<br>올해 교육 대상이 아닌 선생님은 ‘해당 없음’으로 표시해 주세요. 미수료 인원에서 빠집니다.</div>
   <div class="foot">· my little diary ·</div>
 </main>
 
@@ -137,7 +146,7 @@ td:first-child{background:#fffdf8}
     <h2 id="pT">선생님 등록</h2>
     <label class="l">직업</label><div class="jobs" id="p-job" role="radiogroup" aria-label="직업"></div>
     <label class="l" for="p-name">이름</label><input type="text" id="p-name" maxlength="20" placeholder="예: 김하늘" required autocomplete="off">
-    <label class="l">수료한 교육</label><div class="opts" id="p-opts"></div>
+    <label class="l">교육별 상태</label><div class="opts" id="p-opts"></div>
     <div class="msg" id="pMsg"></div>
     <div class="btns"><button type="button" class="b del" id="pDel">삭제</button><span class="sp"></span>
       <button type="button" class="b" data-close>취소</button><button type="submit" class="b dark">저장</button></div>
@@ -197,6 +206,15 @@ function sync(){
   save();
 }
 function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1800); }
+/* 강의별 상태: done 수료 · na 해당 없음(교육 대상 해가 아님, 표시한 해를 저장) · todo 미수료 */
+const LABEL = {todo: "미수료", done: "수료", na: "해당 없음"}, NEXT = {todo: "done", done: "na", na: "todo"};
+const stOf = (p, c) => p.done && p.done[c] ? "done" : p.na && p.na[c] ? "na" : "todo";
+function setSt(p, c, st){
+  p.done = p.done || {}; p.na = p.na || {};
+  const year = p.na[c] || new Date().getFullYear();
+  delete p.done[c]; delete p.na[c];
+  if (st === "done") p.done[c] = true; else if (st === "na") p.na[c] = year;
+}
 const color = i => `var(${COLORS[i % COLORS.length]})`;
 
 function render(){
@@ -208,15 +226,15 @@ function render(){
   const P = data.people.filter(p => catOf(p) === cat);
   renderCourse();
   const only = $("onlyTodo").checked;
-  const rows = P.filter(p => !only || C.some(c => !(p.done && p.done[c.id]))).sort((a,b) => a.name.localeCompare(b.name, "ko"));
+  const rows = P.filter(p => !only || C.some(c => stOf(p, c.id) === "todo")).sort((a,b) => a.name.localeCompare(b.name, "ko"));
   if (!P.length) { $("sheet").innerHTML = `<div class="empty">${esc(cat)} 선생님이 없습니다.<br>카드키 관리에서 등록하면 여기에 자동으로 나타납니다.</div>`; return; }
-  if (!rows.length) { $("sheet").innerHTML = `<div class="empty">모든 선생님이 수료했습니다. 🎉</div>`; return; }
+  if (!rows.length) { $("sheet").innerHTML = `<div class="empty">미수료 선생님이 없습니다. 🎉</div>`; return; }
   $("sheet").innerHTML = `<table><thead><tr><th scope="col">이름</th>${C.map(c => `<th scope="col" title="${esc(c.name)}">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>
     ${rows.map(p => {
-      const n = C.filter(c => p.done && p.done[c.id]).length;
-      return `<tr data-id="${p.id}"><td><button type="button" class="nm" aria-label="${esc(p.name)} 수정">${esc(p.name)}<small>${p.job ? esc(p.job) + " · " : ""}${n}/${C.length} 수료</small></button></td>
-      ${C.map((c, i) => { const on = !!(p.done && p.done[c.id]);
-        return `<td><button type="button" class="chk" data-c="${c.id}" aria-pressed="${on}" aria-label="${esc(p.name)} ${esc(c.name)} ${on ? "수료" : "미수료"}" style="${on ? `background:${color(i)}` : ""}">${on ? "✓" : ""}</button></td>`; }).join("")}</tr>`;
+      const n = C.filter(c => stOf(p, c.id) === "done").length, m = C.filter(c => stOf(p, c.id) !== "na").length;
+      return `<tr data-id="${p.id}"><td><button type="button" class="nm" aria-label="${esc(p.name)} 수정">${esc(p.name)}<small>${p.job ? esc(p.job) + " · " : ""}${m ? `${n}/${m} 수료` : "해당 없음"}</small></button></td>
+      ${C.map((c, i) => { const st = stOf(p, c.id), on = st === "done";
+        return `<td><button type="button" class="chk" data-c="${c.id}" data-s="${st}" aria-pressed="${on}" aria-label="${esc(p.name)} ${esc(c.name)} ${LABEL[st]}" style="${on ? `background:${color(i)}` : ""}">${on ? "✓" : st === "na" ? "해당<br>없음" : ""}</button></td>`; }).join("")}</tr>`;
     }).join("")}</tbody></table>`;
 }
 
@@ -225,14 +243,14 @@ $("sheet").addEventListener("click", e => {
   const p = data.people.find(x => x.id === tr.dataset.id); if (!p) return;
   const b = e.target.closest(".chk");
   if (b) {
-    p.done = p.done || {}; p.done[b.dataset.c] = !p.done[b.dataset.c];
+    const st = NEXT[stOf(p, b.dataset.c)]; setSt(p, b.dataset.c, st);
     const c = data.courses.find(x => x.id === b.dataset.c);
-    save(); render(); toast(`${p.name} · ${c.name} ${p.done[b.dataset.c] ? "수료" : "수료 취소"}`); return;
+    save(); render(); toast(`${p.name} · ${c.name} ${LABEL[st]}`); return;
   }
   if (e.target.closest(".nm")) openPerson(p.id);
 });
 $("onlyTodo").onchange = render;
-// 강의 하나를 고르면 전 직원 기준 총 인원·수료·미수료 인원과 명단
+// 강의 하나를 고르면 대상·수료·미수료·해당 없음 인원과 명단 (해당 없음은 대상에서 뺌)
 let selC = sessionStorage.getItem(KEY + ":course") || "bosu";
 const jobRank = p => { const i = GROUPS.indexOf(p.job); return i < 0 ? 99 : i; };
 const byJob = (a, b) => jobRank(a) - jobRank(b) || a.name.localeCompare(b.name, "ko");
@@ -242,11 +260,12 @@ function renderCourse(){
   if (!C.some(c => c.id === selC)) selC = C[0].id;
   const ci = C.findIndex(c => c.id === selC);
   $("ctabs").innerHTML = C.map((c, i) => `<button type="button" class="${c.id===selC?"on":""}" data-c="${c.id}" aria-pressed="${c.id===selC}"><i style="background:${color(i)}"></i>${esc(c.name)}</button>`).join("");
-  const P = data.people, ok = P.filter(p => p.done && p.done[selC]).sort(byJob), no = P.filter(p => !(p.done && p.done[selC])).sort(byJob);
-  $("stat").innerHTML = `<div><b>${P.length}</b><span>총 인원</span></div><div class="ok"><b>${ok.length}</b><span>수료</span></div><div class="no"><b>${no.length}</b><span>미수료</span></div>`;
-  $("pbar").innerHTML = `<i style="width:${P.length ? Math.round(ok.length / P.length * 100) : 0}%;background:${color(ci)}"></i>`;
-  const li = list => list.length ? `<ul>${list.map(p => `<li>${esc(p.name)}<small>${esc(p.job || "")}</small></li>`).join("")}</ul>` : `<div class="none">없음</div>`;
-  $("lists").innerHTML = `<div><h3 class="ok">수료 명단 ${ok.length}명</h3>${li(ok)}</div><div><h3 class="no">미수료 명단 ${no.length}명</h3>${li(no)}</div>`;
+  const P = data.people, by = st => P.filter(p => stOf(p, selC) === st).sort(byJob), ok = by("done"), no = by("todo"), na = by("na"), target = ok.length + no.length;
+  $("stat").innerHTML = `<div><b>${target}</b><span>대상 인원</span></div><div class="ok"><b>${ok.length}</b><span>수료</span></div><div class="no"><b>${no.length}</b><span>미수료</span></div><div class="na"><b>${na.length}</b><span>해당 없음</span></div>`;
+  $("pbar").innerHTML = `<i style="width:${target ? Math.round(ok.length / target * 100) : 0}%;background:${color(ci)}"></i>`;
+  const li = (list, note = p => esc(p.job || "")) => list.length ? `<ul>${list.map(p => `<li>${esc(p.name)}<small>${note(p)}</small></li>`).join("")}</ul>` : `<div class="none">없음</div>`;
+  $("lists").innerHTML = `<div><h3 class="ok">수료 명단 ${ok.length}명</h3>${li(ok)}</div><div><h3 class="no">미수료 명단 ${no.length}명</h3>${li(no)}</div>` +
+    (na.length ? `<div class="full"><h3 class="na">해당 없음 ${na.length}명</h3>${li(na, p => `${p.job ? esc(p.job) + " · " : ""}${esc(p.na[selC])}년에 표시`)}</div>` : "");
 }
 $("ctabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; selC = b.dataset.c; sessionStorage.setItem(KEY + ":course", selC); renderCourse(); });
 $("cats").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; cat = b.dataset.g; sessionStorage.setItem(KEY + ":cat", cat); render(); });
@@ -263,18 +282,24 @@ function openPerson(id){
   if (p && p.src && !GROUPS.includes(p.job)) $("p-job").innerHTML = `<button type="button" class="on" disabled>${esc(p.job || "미분류")}</button>`;
   else paintJobs(!!(p && p.src));
   $("pMsg").textContent = p && p.src ? "카드키 관리와 연결된 선생님입니다. 이름·직업 변경은 카드키 관리에서 할 수 있습니다." : "";
-  $("p-opts").innerHTML = data.courses.map(c => `<label><input type="checkbox" value="${c.id}" ${p && p.done && p.done[c.id] ? "checked" : ""}> ${esc(c.name)}</label>`).join("");
+  $("p-opts").innerHTML = data.courses.map(c => { const cur = p ? stOf(p, c.id) : "todo";
+    return `<div class="opt" data-c="${c.id}" data-s="${cur}"><span>${esc(c.name)}</span><div class="seg" role="radiogroup" aria-label="${esc(c.name)}">${["todo","done","na"].map(k => `<button type="button" role="radio" data-k="${k}" aria-checked="${k===cur}" class="${k===cur?"on":""}">${LABEL[k]}</button>`).join("")}</div></div>`; }).join("");
   $("pVeil").hidden = false; setTimeout(() => $("p-name").focus(), 50);
 }
+$("p-opts").addEventListener("click", e => {
+  const b = e.target.closest(".seg button"); if (!b) return;
+  b.closest(".opt").dataset.s = b.dataset.k;
+  b.parentNode.querySelectorAll("button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
+});
 $("addBtn").onclick = () => openPerson(null);
+const applyOpts = p => $("p-opts").querySelectorAll(".opt").forEach(o => setSt(p, o.dataset.c, o.dataset.s));
 $("pForm").addEventListener("submit", e => {
   e.preventDefault();
   const name = $("p-name").value.trim(); if (!name) return;
   if (data.people.some(x => x.name === name && x.id !== editId)) { $("pMsg").textContent = `${name} 선생님은 이미 등록되어 있습니다.`; return; }
-  const done = {}; $("p-opts").querySelectorAll("input").forEach(i => { if (i.checked) done[i.value] = true; });
   const wasEdit = !!editId;
-  if (wasEdit) { const p = data.people.find(x => x.id === editId); Object.assign(p, p.src ? {done} : {name, done, job: pickJob}); }
-  else data.people.push({id: uid(), name, job: pickJob, done});
+  if (wasEdit) { const p = data.people.find(x => x.id === editId); if (!p.src) Object.assign(p, {name, job: pickJob}); applyOpts(p); }
+  else { const p = {id: uid(), name, job: pickJob, done: {}}; applyOpts(p); data.people.push(p); }
   save(); closeAll(); render(); toast(wasEdit ? "수정되었습니다" : `${name} 선생님이 등록되었습니다`);
 });
 $("pDel").onclick = () => {
@@ -294,8 +319,8 @@ $("c-list").addEventListener("input", e => { const r = e.target.closest(".crs");
 $("c-list").addEventListener("click", e => {
   const x = e.target.closest(".x"); if (!x) return;
   const i = +x.closest(".crs").dataset.i, c = draft[i];
-  const n = data.people.filter(p => p.done && p.done[c.id]).length;
-  if (n && !confirm(`${c.name || "이 강의"}를 삭제하면 ${n}명의 수료 기록도 함께 지워집니다. 삭제할까요?`)) return;
+  const n = data.people.filter(p => stOf(p, c.id) !== "todo").length;
+  if (n && !confirm(`${c.name || "이 강의"}를 삭제하면 ${n}명의 수료·해당 없음 기록도 함께 지워집니다. 삭제할까요?`)) return;
   draft.splice(i, 1); paintCourses();
 });
 function addCourse(){
@@ -309,7 +334,7 @@ $("cForm").addEventListener("submit", e => {
   if ($("c-new").value.trim()) addCourse();
   if (draft.some(c => !c.name.trim())) { $("cMsg").textContent = "강의 이름을 비워 둘 수 없습니다."; return; }
   const keep = new Set(draft.map(c => c.id));
-  data.people.forEach(p => { if (p.done) Object.keys(p.done).forEach(k => { if (!keep.has(k)) delete p.done[k]; }); });
+  data.people.forEach(p => [p.done, p.na].forEach(o => { if (o) Object.keys(o).forEach(k => { if (!keep.has(k)) delete o[k]; }); }));
   data.courses = draft.map(c => ({...c, name: c.name.trim()}));
   save(); closeAll(); render(); toast("강의 목록이 저장되었습니다");
 });
